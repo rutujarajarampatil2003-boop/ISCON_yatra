@@ -1,0 +1,603 @@
+<div class="animated-fade-in" style="padding: 24px;">
+  <!-- Header -->
+  <div style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+    <div>
+      <h1 style="font-size: 28px; font-weight: 700; margin-bottom: 4px; letter-spacing: -0.5px;">Yatri List</h1>
+
+    </div>
+    <div style="display: flex; gap: 10px; align-items: center;">
+      <!-- Print Button (opens modal first now) -->
+      <button class="btn btn-outline" 
+              style="display: inline-flex; align-items: center; gap: 6px; font-size: 14px; padding: 10px 16px; font-weight: 600;" 
+              (click)="showPrintModal = true">
+        🖨️ Print Yatri List
+      </button>
+      <button class="btn btn-primary" (click)="openCreateModal()" style="display: inline-flex; align-items: center; gap: 6px;">
+        <svg style="width: 16px; height: 16px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+        Register New Pilgrim
+      </button>
+    </div>
+  </div>
+
+  <!-- Filters & Search Bar -->
+  <div class="glass-panel" style="padding: 16px; margin-bottom: 24px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
+    <div style="flex: 1; min-width: 250px; position: relative;">
+      <input type="text" placeholder="Search by name, ID, or phone number..." [(ngModel)]="searchText" (input)="applyFilter()" style="padding-left: 36px;" />
+      <svg style="position: absolute; left: 12px; top: 12px; width: 16px; height: 16px; color: var(--text-muted);" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+      </svg>
+    </div>
+
+    <div style="width: 220px;">
+      <select [(ngModel)]="selectedPackage" (change)="onPackageChange()">
+        <option value="">All Devotional Packages</option>
+        <option *ngFor="let pkg of packages" [value]="pkg.id">{{ pkg.name }}</option>
+      </select>
+    </div>
+  </div>
+
+  <div *ngIf="loading" style="display: flex; justify-content: center; align-items: center; height: 200px; flex-direction: column; gap: 12px;">
+    <div style="width: 32px; height: 32px; border: 3px solid var(--border-color); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite;"></div>
+    <p style="color: var(--text-secondary); font-size: 14px;">Retrieving pilgrims database...</p>
+  </div>
+
+  <!-- Table panel -->
+  <div *ngIf="!loading" class="glass-panel" style="padding: 12px;">
+    <div *ngIf="filteredYatris.length === 0" style="text-align: center; padding: 48px; color: var(--text-muted); font-size: 14px;">
+      No pilgrims found matching your criteria.
+    </div>
+
+    <!-- Print Area wrapping title + table -->
+    <div id="print-area" class="table-container" *ngIf="filteredYatris.length > 0">
+
+      <table class="custom-table">
+        <thead>
+          <tr>
+            <th style="width: 45px; text-align: center;"></th>
+            <th>Yatri ID</th>
+            <th>Actions</th>
+            <th>Name</th>
+            <th>Age & Gender</th>
+            <th>Phone</th>
+            <th>Booking Type</th>
+            <th>Payment Status</th>
+            <th>Balance</th>
+          </tr>
+        </thead>
+        <tbody>
+          <ng-container *ngFor="let y of filteredYatris">
+            <!-- Normal Row -->
+            <tr [style.background]="expandedYatriId === y.id ? 'rgba(99,102,241,0.04)' : 'transparent'"
+                [style.border-left]="expandedYatriId === y.id ? '3px solid var(--primary)' : 'none'">
+              <!-- Toggle chevron cell -->
+              <td style="text-align: center; cursor: pointer; padding: 12px 6px;" (click)="toggleYatriRow(y.id)">
+                <span style="font-size: 10px; color: var(--text-muted); display: inline-block; transition: transform 0.2s;"
+                      [style.transform]="expandedYatriId === y.id ? 'rotate(90deg)' : 'rotate(0deg)'">▶</span>
+              </td>
+              
+              <!-- Yatri ID -->
+              <td style="font-weight: 600; color: var(--primary); cursor: pointer;" (click)="toggleYatriRow(y.id)">{{ y.id }}</td>
+              
+              <!-- Actions (Moved next to ID) -->
+              <td>
+                <div style="display: flex; gap: 6px;">
+                  <button class="btn btn-outline" style="padding: 5px 8px;" (click)="openEditModal(y)" title="Edit Pilgrim">
+                    <svg style="width: 13px; height: 13px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                    </svg>
+                  </button>
+                  <button class="btn btn-outline" style="padding: 5px 8px; border-color: rgba(244, 63, 94, 0.2); color: var(--accent-rose);" (click)="deleteYatri(y.id)" title="Delete Pilgrim">
+                    <svg style="width: 13px; height: 13px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                  </button>
+                </div>
+              </td>
+
+              <!-- Name -->
+              <td style="cursor: pointer;" (click)="toggleYatriRow(y.id)">
+                <div style="font-weight: 700; color: var(--text-primary);">{{ y.name }}</div>
+                <div *ngIf="y.initiatedName" style="font-size: 11px; color: var(--text-muted); font-style: italic;">Initiated: {{ y.initiatedName }}</div>
+              </td>
+              
+              <td>{{ y.age }} yrs / {{ y.gender }}</td>
+              <td>{{ y.phone }}</td>
+              <td><span class="badge badge-info" style="font-size: 11px;">{{ y.bookingType }}</span></td>
+              <td>
+                <span [class.badge-success]="y.paymentStatus === 'Paid'" 
+                      [class.badge-warning]="y.paymentStatus === 'Partial'" 
+                      [class.badge-danger]="y.paymentStatus === 'Pending'" 
+                      class="badge" style="font-size: 11px;">
+                  {{ y.paymentStatus }}
+                </span>
+              </td>
+              <td style="font-weight: 700; color: var(--text-primary);">₹{{ (y.totalAmount - y.amountPaid) | number }}</td>
+            </tr>
+
+            <!-- Expanded Details Row -->
+            <tr *ngIf="expandedYatriId === y.id">
+              <td colspan="9" style="padding: 20px 24px; background: rgba(99,102,241,0.02); border-bottom: 2px solid var(--border-color);">
+                <div style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px;">
+                  
+                  <!-- Left side: Payment installment history -->
+                  <div style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 8px; padding: 16px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border-color); flex-wrap: wrap; gap: 8px;">
+                      <h4 style="font-size: 13px; font-weight: 700; color: var(--primary); margin: 0;">💳 Payment Installments History</h4>
+                      <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 11px; background: rgba(99,102,241,0.1); color: var(--primary); font-weight: 700; padding: 2px 8px; border-radius: 12px;">
+                          {{ getYatriPaymentsList(y.id).length }} installment(s)
+                        </span>
+                        <!-- New installment collect button -->
+                        <button class="btn btn-primary"
+                                style="font-size: 11px; padding: 5px 10px; display: inline-flex; align-items: center; gap: 4px; border-radius: 6px; border: none;"
+                                (click)="openInstallmentModal(y, $event)"
+                                [disabled]="y.totalAmount - y.amountPaid <= 0">
+                          ➕ Collect Payment
+                        </button>
+                      </div>
+                    </div>
+
+                    <!-- No installments found -->
+                    <div *ngIf="getYatriPaymentsList(y.id).length === 0" 
+                         style="text-align: center; color: var(--text-muted); font-size: 12px; font-style: italic; padding: 20px 0;">
+                      No individual installment logs found in database.
+                    </div>
+
+                    <!-- Installments list -->
+                    <table *ngIf="getYatriPaymentsList(y.id).length > 0" style="width: 100%; border-collapse: collapse; font-size: 12px; text-align: left;">
+                      <thead>
+                        <tr style="color: var(--text-muted); border-bottom: 1px solid var(--border-color);">
+                          <th style="padding: 6px 8px; font-weight: 700;">Date &amp; Time</th>
+                          <th style="padding: 6px 8px; font-weight: 700; text-align: center;">Mode</th>
+                          <th style="padding: 6px 8px; font-weight: 700; text-align: right;">Amount</th>
+                          <th style="padding: 6px 8px; font-weight: 700;">Remarks</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr *ngFor="let pay of getYatriPaymentsList(y.id)" style="border-bottom: 1px solid rgba(0,0,0,0.03);">
+                          <td style="padding: 8px; font-weight: 500; color: var(--text-primary);">
+                            {{ pay.date }} <span style="font-size: 10px; color: var(--text-muted); margin-left: 4px;">{{ pay.time }}</span>
+                          </td>
+                          <td style="padding: 8px; text-align: center;">
+                            <span style="font-size: 10px; background: rgba(16,185,129,0.08); color: var(--secondary); font-weight: 700; padding: 1px 6px; border-radius: 10px;">
+                              {{ pay.method }}
+                            </span>
+                          </td>
+                          <td style="padding: 8px; text-align: right; font-weight: 800; color: var(--secondary);">
+                            ₹{{ pay.amount | number }}
+                          </td>
+                          <td style="padding: 8px; color: var(--text-secondary); max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" [title]="pay.remarks || ''">
+                            {{ pay.remarks || '-' }}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+
+                    <!-- Payment summary calculation strip -->
+                    <div style="margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--border-color); display: flex; justify-content: space-between; font-size: 12px; flex-wrap: wrap; gap: 8px;">
+                      <div>
+                        <span style="color: var(--text-muted);">Package Cost:</span>
+                        <strong style="color: var(--text-primary); margin-left: 4px;">₹{{ y.totalAmount | number }}</strong>
+                      </div>
+                      <div>
+                        <span style="color: var(--text-muted);">Total Paid:</span>
+                        <strong style="color: var(--secondary); margin-left: 4px;">₹{{ y.amountPaid | number }}</strong>
+                      </div>
+                      <div>
+                        <span style="color: var(--text-muted);">Remaining:</span>
+                        <strong [style.color]="(y.totalAmount - y.amountPaid) > 0 ? 'var(--danger)' : 'var(--secondary)'" style="margin-left: 4px;">
+                          ₹{{ (y.totalAmount - y.amountPaid) | number }}
+                        </strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Right side: Emergency contact & Quick metadata -->
+                  <div style="display: flex; flex-direction: column; gap: 14px;">
+                    
+                    <!-- Emergency contact panel -->
+                    <div style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px;">
+                      <h4 style="font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 10px; letter-spacing: 0.05em;">🚨 Emergency Contact</h4>
+                      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 12px;">
+                        <div>
+                          <span style="color: var(--text-muted);">Contact Name:</span>
+                          <div style="font-weight: 700; color: var(--text-primary); margin-top: 2px;">{{ getEmergencyContact(y).name }}</div>
+                        </div>
+                        <div>
+                          <span style="color: var(--text-muted);">Relation:</span>
+                          <div style="font-weight: 700; color: var(--text-primary); margin-top: 2px;">{{ getEmergencyContact(y).relation }}</div>
+                        </div>
+                        <div style="grid-column: span 2;">
+                          <span style="color: var(--text-muted);">Contact Phone:</span>
+                          <div style="font-weight: 700; color: var(--primary); margin-top: 2px;">{{ getEmergencyContact(y).phone }}</div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Medical conditions panel -->
+                    <div style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px;">
+                      <h4 style="font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px; letter-spacing: 0.05em;">🏥 Medical Declarations</h4>
+                      <div *ngIf="getMedicalConditions(y).length === 0" style="font-size: 12px; color: var(--secondary); font-style: italic;">
+                        🟢 No pre-existing medical conditions declared.
+                      </div>
+                      <div *ngIf="getMedicalConditions(y).length > 0" style="display: flex; flex-wrap: wrap; gap: 6px;">
+                        <span *ngFor="let cond of getMedicalConditions(y)"
+                              style="font-size: 11px; background: rgba(239,68,68,0.08); color: var(--danger); font-weight: 700; padding: 3px 10px; border-radius: 6px; border: 1px solid rgba(239,68,68,0.15);">
+                          ⚠️ {{ cond }}
+                        </span>
+                      </div>
+                    </div>
+
+                    <!-- Other metadata info -->
+                    <div style="font-size: 11px; color: var(--text-muted); padding-left: 4px; display: flex; flex-direction: column; gap: 3px;">
+                      <div *ngIf="y.address">🏠 <strong>Address:</strong> {{ y.address }}</div>
+                      <div *ngIf="y.idType">🪪 <strong>ID Proof:</strong> {{ y.idType }} ({{ y.idNumber }})</div>
+                      <div>🩸 <strong>Blood Group:</strong> {{ y.bloodGroup || 'Not Specified' }} | ⚠️ <strong>Risk Level:</strong> {{ y.riskLevel }}</div>
+                    </div>
+
+                  </div>
+
+                </div>
+              </td>
+            </tr>
+          </ng-container>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Create/Edit Modal -->
+  <div *ngIf="showModal" style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(8px); z-index: 1000; display: flex; justify-content: center; align-items: center; padding: 20px;">
+    <div class="glass-panel" style="width: 100%; max-width: 680px; max-height: 90vh; overflow-y: auto; padding: 28px; background: var(--bg-secondary); animation: zoomIn 0.3s ease;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+        <h2 style="font-size: 20px; font-weight: 700;">{{ isEdit ? 'Modify Pilgrim Details' : 'Register New Pilgrim' }}</h2>
+        <button class="btn btn-outline" style="padding: 6px 10px;" (click)="showModal = false">
+          <svg style="width: 16px; height: 16px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l18 18"></path>
+          </svg>
+        </button>
+      </div>
+
+      <form (submit)="saveYatri()" style="display: flex; flex-direction: column; gap: 16px;">
+        <!-- Row 1: ID & Name -->
+        <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 16px;">
+          <div>
+            <label>Yatri ID (System Generated)</label>
+            <input type="text" [(ngModel)]="currentYatri.id" name="id" readonly style="background: var(--bg-tertiary); color: var(--primary);" />
+          </div>
+          <div>
+            <label>Full Name</label>
+            <input type="text" [(ngModel)]="currentYatri.name" name="name" required placeholder="Enter Pilgrim Name" />
+          </div>
+        </div>
+
+        <!-- Row 2: Age, Gender, Phone -->
+        <div style="display: grid; grid-template-columns: 1fr 1.2fr 1.5fr; gap: 16px;">
+          <div>
+            <label>Age</label>
+            <input type="number" [(ngModel)]="currentYatri.age" name="age" />
+          </div>
+          <div>
+            <label>Gender</label>
+            <select [(ngModel)]="currentYatri.gender" name="gender">
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label>Phone Number</label>
+            <input type="text" [(ngModel)]="currentYatri.phone" name="phone" placeholder="Enter Phone" />
+          </div>
+        </div>
+
+        <!-- Row 3: Package & Booking Type -->
+        <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px;">
+          <div>
+            <label>Devotional Tour Package</label>
+            <select [(ngModel)]="currentYatri.packageId" name="packageId" required>
+              <option [value]="null">Select Package</option>
+              <option *ngFor="let pkg of packages" [value]="pkg.id">{{ pkg.name }}</option>
+            </select>
+          </div>
+          <div>
+            <label>Booking Type</label>
+            <select [(ngModel)]="currentYatri.bookingType" name="bookingType" required>
+              <option value="Individual">Individual (वयक्तिक)</option>
+              <option value="Family">Family (परिवार)</option>
+              <option value="Group">Group (ग्रुप बुकिंग)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Manual Group assignment (Visible only if not creating a new Group booking) -->
+        <div *ngIf="currentYatri.bookingType !== 'Group'" style="display: grid; grid-template-columns: 1fr; gap: 16px;">
+          <div>
+            <label>Assign to Yatri Group (Optional)</label>
+            <select [(ngModel)]="currentYatri.groupId" name="groupId">
+              <option [value]="null">No Group</option>
+              <option *ngFor="let grp of yatriGroups" [value]="grp.id">{{ grp.groupName }}</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Row 4: ID Card Details & Initiated Name -->
+        <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 16px;">
+          <div>
+            <label>Identification Proof Type</label>
+            <select [(ngModel)]="currentYatri.idType" name="idType">
+              <option value="Aadhaar Card">Aadhaar Card</option>
+              <option value="PAN Card">PAN Card</option>
+              <option value="Passport">Passport</option>
+              <option value="Voter ID">Voter ID</option>
+            </select>
+          </div>
+          <div>
+            <label>Identification Proof Card Number</label>
+            <input type="text" [(ngModel)]="currentYatri.idNumber" name="idNumber" placeholder="Enter ID Card Number" />
+          </div>
+        </div>
+
+        <!-- Emergency Contact Section -->
+        <div style="border-top: 1px solid var(--border-color); padding-top: 14px;">
+          <h4 style="font-size: 14px; font-weight: 600; margin-bottom: 12px; color: var(--primary);">Emergency Contact Details</h4>
+          <div style="display: grid; grid-template-columns: 1.5fr 1.5fr 1fr; gap: 16px;">
+            <div>
+              <label>Contact Person Name</label>
+              <input type="text" [(ngModel)]="currentYatri.emergencyContact.name" name="ecName" placeholder="Name" />
+            </div>
+            <div>
+              <label>Contact Phone</label>
+              <input type="text" [(ngModel)]="currentYatri.emergencyContact.phone" name="ecPhone" placeholder="Phone" />
+            </div>
+            <div>
+              <label>Relation</label>
+              <input type="text" [(ngModel)]="currentYatri.emergencyContact.relation" name="ecRelation" placeholder="Relation" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamic Booking Members Section (New Registration only) -->
+        <div *ngIf="!isEdit && (currentYatri.bookingType === 'Family' || currentYatri.bookingType === 'Group')" 
+             style="border-top: 1px solid var(--border-color); padding-top: 14px;">
+          
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <h4 style="font-size: 14px; font-weight: 600; color: var(--primary); margin: 0;">
+              {{ currentYatri.bookingType === 'Family' ? '👥 Family Members' : '👥 Group Members' }} (सह-प्रवासी)
+            </h4>
+            <button type="button" class="btn btn-outline" 
+                    style="font-size: 12px; padding: 5px 10px; display: inline-flex; align-items: center; gap: 4px; height: auto;" 
+                    (click)="addSubMember()">
+              ➕ Member Add करा
+            </button>
+          </div>
+
+          <!-- Empty list message -->
+          <div *ngIf="subMembers.length === 0" 
+               style="text-align: center; font-size: 12px; color: var(--text-muted); font-style: italic; padding: 14px; background: var(--bg-tertiary); border: 1px dashed var(--border-color); border-radius: 6px;">
+            No members added yet. Click "Member Add करा" to register co-pilgrims.
+          </div>
+
+          <!-- Member list grid -->
+          <div *ngFor="let m of subMembers; let idx = index" 
+               style="background: var(--bg-tertiary); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 8px; display: flex; flex-direction: column; gap: 10px;">
+            
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-size: 12px; font-weight: 700; color: var(--text-secondary);">Member #{{ idx + 1 }}</span>
+              <button type="button" style="background: none; border: none; color: var(--danger); font-weight: 700; cursor: pointer; font-size: 12px;" (click)="removeSubMember(idx)">
+                ✕ Remove
+              </button>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1.5fr 0.6fr 0.8fr 1fr 1.2fr; gap: 8px;">
+              <div>
+                <label style="font-size: 11px; margin-bottom: 4px;">Full Name *</label>
+                <input type="text" [(ngModel)]="m.name" [name]="'mName_' + idx" required placeholder="Name" style="padding: 6px 10px; font-size: 13px;" />
+              </div>
+              <div>
+                <label style="font-size: 11px; margin-bottom: 4px;">Age *</label>
+                <input type="number" [(ngModel)]="m.age" [name]="'mAge_' + idx" required style="padding: 6px 10px; font-size: 13px;" />
+              </div>
+              <div>
+                <label style="font-size: 11px; margin-bottom: 4px;">Gender</label>
+                <select [(ngModel)]="m.gender" [name]="'mGender_' + idx" style="padding: 6px; font-size: 13px; height: 38px;">
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              
+              <!-- Individual Paid Amount column -->
+              <div>
+                <label style="font-size: 11px; margin-bottom: 4px;">Paid Amount (₹)</label>
+                <input type="number" [(ngModel)]="m.amountPaid" [name]="'mPaid_' + idx" required min="0" placeholder="0" style="padding: 6px 10px; font-size: 13px;" />
+              </div>
+              
+              <!-- Family specific field (Relationship) -->
+              <div *ngIf="currentYatri.bookingType === 'Family'">
+                <label style="font-size: 11px; margin-bottom: 4px;">Relationship</label>
+                <input type="text" [(ngModel)]="m.relationship" [name]="'mRel_' + idx" placeholder="e.g. Spouse, Son" style="padding: 6px 10px; font-size: 13px;" />
+              </div>
+
+              <!-- Group specific field (Initiated Name) -->
+              <div *ngIf="currentYatri.bookingType === 'Group'">
+                <label style="font-size: 11px; margin-bottom: 4px;">Initiated Name</label>
+                <input type="text" [(ngModel)]="m.initiatedName" [name]="'mInit_' + idx" placeholder="e.g. Ram Das" style="padding: 6px 10px; font-size: 13px;" />
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- Financial Section -->
+        <div style="border-top: 1px solid var(--border-color); padding-top: 14px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;">
+          <div>
+            <label>Total Booking Amount (₹)</label>
+            <input type="number" [(ngModel)]="currentYatri.totalAmount" name="totalAmount" />
+          </div>
+          <div>
+            <label>Amount Deposited (₹)</label>
+            <input type="number" [(ngModel)]="currentYatri.amountPaid" name="amountPaid" />
+          </div>
+          <div>
+            <label>Payment Balance Status</label>
+            <select [(ngModel)]="currentYatri.paymentStatus" name="paymentStatus">
+              <option value="Paid">Paid</option>
+              <option value="Partial">Partial</option>
+              <option value="Pending">Pending</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="border-top: 1px solid var(--border-color); padding-top: 16px; display: flex; justify-content: flex-end; gap: 12px;">
+          <button type="button" class="btn btn-outline" (click)="showModal = false">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Pilgrim Details</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<style>
+@keyframes zoomIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+</style>
+
+
+<!-- ══════════════════════════════════════════════════════
+     COLLECT PAYMENT INSTALLMENT MODAL
+══════════════════════════════════════════════════════ -->
+<div *ngIf="showInstallmentModal" 
+     style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(8px); z-index: 1000; display: flex; justify-content: center; align-items: center; padding: 20px;">
+  <div class="glass-panel text-left" 
+       style="width: 100%; max-width: 480px; padding: 28px; background: var(--bg-secondary); border-top: 3px solid var(--secondary); animation: zoomIn 0.25s ease;">
+    
+    <!-- Modal Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+      <div>
+        <h2 style="font-size: 18px; font-weight: 700; color: var(--text-primary); margin: 0;">💳 Collect Installment Payment</h2>
+        <p style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">Pilgrim: <strong>{{ installmentYatri?.name }}</strong> (ID: {{ installmentYatri?.id }})</p>
+      </div>
+      <button class="btn btn-outline" style="padding: 5px 9px;" (click)="showInstallmentModal = false">✕</button>
+    </div>
+
+    <!-- Balance Status strip -->
+    <div style="background: rgba(16,185,129,0.06); border: 1px solid rgba(16,185,129,0.15); border-radius: 8px; padding: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; font-size: 13px;">
+      <div>
+        <span style="color: var(--text-muted);">Total Package Cost:</span>
+        <strong style="color: var(--text-primary); display: block; font-size: 15px; margin-top: 2px;">₹{{ installmentYatri?.totalAmount | number }}</strong>
+      </div>
+      <div>
+        <span style="color: var(--text-muted);">Already Paid:</span>
+        <strong style="color: var(--secondary); display: block; font-size: 15px; margin-top: 2px;">₹{{ installmentYatri?.amountPaid | number }}</strong>
+      </div>
+      <div>
+        <span style="color: var(--text-muted);">Pending Balance:</span>
+        <strong style="color: var(--danger); display: block; font-size: 15px; margin-top: 2px;">₹{{ (installmentYatri?.totalAmount - installmentYatri?.amountPaid) | number }}</strong>
+      </div>
+    </div>
+
+    <form (submit)="saveInstallment()" style="display: flex; flex-direction: column; gap: 16px;">
+      
+      <!-- Amount to Pay -->
+      <div>
+        <label style="font-weight: 600; font-size: 13px;">Installment Amount / भरलेली रक्कम (₹) <span style="color: var(--danger);">*</span></label>
+        <input type="number" [(ngModel)]="newInstallment.amount" name="amount" required min="1" [max]="installmentYatri?.totalAmount - installmentYatri?.amountPaid"
+               style="margin-top: 6px; font-size: 16px; font-weight: 700; color: var(--secondary);" />
+        <p style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Remaining pending limit: ₹{{ (installmentYatri?.totalAmount - installmentYatri?.amountPaid) | number }}</p>
+      </div>
+
+      <!-- Payment Mode -->
+      <div>
+        <label style="font-weight: 600; font-size: 13px;">Payment Mode / पेमेंट मोड <span style="color: var(--danger);">*</span></label>
+        <select [(ngModel)]="newInstallment.method" name="method" style="margin-top: 6px;">
+          <option value="UPI">UPI (PhonePe, GPay, Paytm)</option>
+          <option value="Cash">Cash (रोख रक्कम)</option>
+          <option value="Card">Card Payment</option>
+          <option value="NetBanking">NetBanking / NEFT / IMPS</option>
+        </select>
+      </div>
+
+      <!-- Date & Time -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+        <div>
+          <label style="font-weight: 600; font-size: 13px;">Payment Date</label>
+          <input type="date" [(ngModel)]="newInstallment.date" name="date" required style="margin-top: 6px;" />
+        </div>
+        <div>
+          <label style="font-weight: 600; font-size: 13px;">Payment Time</label>
+          <input type="text" [(ngModel)]="newInstallment.time" name="time" required placeholder="e.g. 02:30 PM" style="margin-top: 6px;" />
+        </div>
+      </div>
+
+      <!-- Remarks / Description -->
+      <div>
+        <label style="font-weight: 600; font-size: 13px;">Remarks / शेरा (Optional)</label>
+        <input type="text" [(ngModel)]="newInstallment.remarks" name="remarks" placeholder="e.g. Second installment paid at office" style="margin-top: 6px;" />
+      </div>
+
+      <!-- Footer Buttons -->
+      <div style="border-top: 1px solid var(--border-color); padding-top: 16px; display: flex; justify-content: flex-end; gap: 12px; margin-top: 6px;">
+        <button type="button" class="btn btn-outline" (click)="showInstallmentModal = false">Cancel</button>
+        <button type="submit" class="btn btn-primary" [disabled]="newInstallment.amount <= 0 || savingInstallment">
+          {{ savingInstallment ? '⏳ Saving...' : '💾 Payment Record करा' }}
+        </button>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     COLUMN SELECTION PRINT MODAL
+══════════════════════════════════════════════════════ -->
+<div *ngIf="showPrintModal"
+     style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(8px); z-index: 1000; display: flex; justify-content: center; align-items: center; padding: 20px;">
+  <div class="glass-panel text-left" 
+       style="width: 100%; max-width: 440px; padding: 28px; background: var(--bg-secondary); border-top: 3px solid var(--primary); animation: zoomIn 0.25s ease;">
+    
+    <!-- Modal Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+      <div>
+        <h2 style="font-size: 18px; font-weight: 700; color: var(--text-primary); margin: 0;">🖨️ Yatri List - Print Options</h2>
+        <p style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">प्रिंट करण्यासाठी आवश्यक असणारे Columns निवडा</p>
+      </div>
+      <button class="btn btn-outline" style="padding: 5px 9px;" (click)="showPrintModal = false">✕</button>
+    </div>
+
+    <!-- Checkbox selection grid -->
+    <div style="display: flex; flex-direction: column; gap: 10px; margin: 20px 0; background: var(--bg-tertiary); padding: 16px; border-radius: 8px; border: 1px solid var(--border-color);">
+      <div *ngFor="let col of printColumns" style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+        <input type="checkbox" [id]="col.key" [(ngModel)]="col.selected" style="width: 18px; height: 18px; cursor: pointer;" />
+        <label [for]="col.key" style="font-size: 13px; font-weight: 600; color: var(--text-primary); cursor: pointer; user-select: none; margin: 0;">
+          {{ col.label }}
+        </label>
+      </div>
+    </div>
+
+    <!-- Quick action labels -->
+    <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 20px; font-style: italic; line-height: 1.4;">
+      💡 टीप: निवडलेले Columns नवीन print window मध्ये सुटसुटीतपणे format केले जातील.
+    </div>
+
+    <!-- Footer Buttons -->
+    <div style="border-top: 1px solid var(--border-color); padding-top: 16px; display: flex; justify-content: flex-end; gap: 12px;">
+      <button type="button" class="btn btn-outline" (click)="showPrintModal = false">Cancel</button>
+      <button type="button" class="btn btn-primary" (click)="printYatriList()">
+        🖨️ Print Yatri List
+      </button>
+    </div>
+
+  </div>
+</div>
+
+

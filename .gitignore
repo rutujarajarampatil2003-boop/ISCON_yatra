@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Visual Studio / IDE
+.vs/
+**/.vs/
+bin/
+**/bin/
+obj/
+**/obj/
+.vscode/
+
+# Angular / Build output
+dist/
+**/dist/
+.angular/
+**/.angular/
+tmp/
+**/tmp/
+
+# OS / Environment
+.DS_Store
+Thumbs.db
+*.user
+*.suo

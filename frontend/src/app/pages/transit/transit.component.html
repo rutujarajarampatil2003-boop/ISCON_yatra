@@ -1,0 +1,182 @@
+<div class="animated-fade-in" style="padding: 24px;">
+  <!-- Header -->
+  <div style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+    <div>
+      <h1 style="font-size: 28px; font-weight: 700; margin-bottom: 4px; letter-spacing: -0.5px;">Transit & Bus Operations</h1>
+
+    </div>
+    <button class="btn btn-primary" (click)="openVehicleModal()">
+      <svg style="width: 16px; height: 16px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+      </svg>
+      Register Vehicle
+    </button>
+  </div>
+
+  <div *ngIf="loading" style="display: flex; justify-content: center; align-items: center; height: 250px; flex-direction: column; gap: 12px;">
+    <div style="width: 32px; height: 32px; border: 3px solid var(--border-color); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite;"></div>
+    <p style="color: var(--text-secondary); font-size: 14px;">Loading bus tracking logs...</p>
+  </div>
+
+  <!-- Main Layout -->
+  <div *ngIf="!loading" style="display: grid; grid-template-columns: 1.2fr 2fr; gap: 24px;">
+    
+    <!-- Left Column: Active Trips -->
+    <div style="display: flex; flex-direction: column; gap: 16px;">
+      <div *ngFor="let t of filteredTrips" 
+           (click)="selectTrip(t)"
+           [style.border-color]="selectedTrip?.id === t.id ? 'var(--primary)' : 'var(--border-color)'"
+           [style.box-shadow]="selectedTrip?.id === t.id ? '0 0 16px rgba(99, 102, 241, 0.2)' : 'none'"
+           class="glass-panel" 
+           style="padding: 20px; cursor: pointer; position: relative; overflow: hidden;">
+        
+        <div *ngIf="selectedTrip?.id === t.id" style="position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--primary);"></div>
+        
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+          <h3 style="font-size: 16px; font-weight: 700; color: var(--text-primary);">{{ t.route }}</h3>
+          <span [class.badge-success]="t.transitStatus === 'On Time'"
+                [class.badge-warning]="t.transitStatus !== 'On Time'"
+                class="badge" style="font-size: 10px;">
+            {{ t.transitStatus }}
+          </span>
+        </div>
+        
+        <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 8px;">
+          <strong>Location:</strong> {{ t.currentLocation }}
+        </p>
+
+        <p style="font-size: 13px; color: var(--accent-cyan); margin-bottom: 12px; font-weight: 500;">
+          <strong>ETA:</strong> {{ t.etaMinutes }} Mins Remaining
+        </p>
+
+        <div style="border-top: 1px solid var(--border-color); padding-top: 12px; font-size: 12px; color: var(--text-muted); display: grid; grid-template-columns: 1fr 1fr;">
+          <span><strong>Vehicle:</strong> {{ t.vehicleId }}</span>
+          <span><strong>Trip ID:</strong> {{ t.id }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Seating details -->
+    <div *ngIf="selectedTrip" class="animated-fade-in" style="display: flex; flex-direction: column; gap: 20px;">
+      
+      <!-- Vehicle info bar -->
+      <div class="glass-panel" style="padding: 20px;" *ngIf="selectedTripVehicle">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+          <div>
+            <h2 style="font-size: 18px; font-weight: 700; color: var(--text-primary);">{{ selectedTripVehicle.name }} ({{ selectedTripVehicle.numberPlate }})</h2>
+            <p style="font-size: 13px; color: var(--text-secondary);">Driver: {{ selectedTripVehicle.driverName }} | Phone: {{ selectedTripVehicle.driverPhone }}</p>
+          </div>
+          <div style="font-size: 14px; font-weight: 600; background: var(--border-glow); border: 1px solid rgba(79,70,229,0.15); padding: 8px 14px; border-radius: 8px; color: var(--primary);">
+            Capacity: {{ selectedTripVehicle.capacity }} Seats
+          </div>
+        </div>
+      </div>
+
+      <!-- Bus seating grid layout -->
+      <div class="glass-panel" style="padding: 24px;">
+        <h3 style="font-size: 18px; font-weight: 600; margin-bottom: 16px;">Occupancy Chart</h3>
+        
+        <!-- Legend -->
+        <div style="display: flex; gap: 16px; margin-bottom: 24px; font-size: 13px; color: var(--text-secondary);">
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <div style="width: 14px; height: 14px; background: var(--primary); border-radius: 3px;"></div>
+            <span>Occupied</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <div style="width: 14px; height: 14px; border: 1px dashed var(--border-color); border-radius: 3px;"></div>
+            <span>Vacant Seat</span>
+          </div>
+        </div>
+
+        <!-- Seating Grid -->
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; max-width: 500px; margin: 0 auto; background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px;">
+          <!-- Front Driver Seat Indicator -->
+          <div style="grid-column: 4; text-align: center; border: 1px solid var(--border-color); background: rgba(0,0,0,0.02); padding: 6px; border-radius: 4px; font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 20px;">
+            Driver
+          </div>
+          <div style="grid-column: 1 / span 4; height: 1px; background: var(--border-color); margin-bottom: 10px;"></div>
+
+          <!-- Loop Seats -->
+          <div *ngFor="let seat of getSeatsForTrip(selectedTrip.id, selectedTripVehicle.capacity)" 
+               [style.background-color]="seat.occupied ? 'var(--primary)' : 'transparent'"
+               [style.border]="seat.occupied ? '1px solid var(--primary)' : '1px dashed var(--border-color)'"
+               [style.color]="seat.occupied ? '#fff' : 'var(--text-muted)'"
+               style="height: 52px; display: flex; flex-direction: column; justify-content: center; align-items: center; border-radius: 6px; position: relative; transition: var(--transition); cursor: default;">
+            
+            <span style="font-size: 12px; font-weight: 600;">S{{ seat.seatNumber }}</span>
+            <span *ngIf="seat.occupied" style="font-size: 9px; max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500;">
+              {{ seat.yatriName }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+  <!-- Register Vehicle Modal -->
+  <div *ngIf="showVehicleModal" style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(8px); z-index: 1000; display: flex; justify-content: center; align-items: center; padding: 20px;">
+    <div class="glass-panel" style="width: 100%; max-width: 500px; padding: 28px; background: var(--bg-secondary); animation: fadeIn 0.3s ease;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+        <h2 style="font-size: 20px; font-weight: 700;">Register Yatra Vehicle</h2>
+        <button class="btn btn-outline" style="padding: 6px 10px;" (click)="showVehicleModal = false">
+          <svg style="width: 16px; height: 16px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l18 18"></path>
+          </svg>
+        </button>
+      </div>
+
+      <form (submit)="createVehicle()" style="display: flex; flex-direction: column; gap: 16px;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+          <div>
+            <label>Vehicle ID</label>
+            <input type="text" [(ngModel)]="newVehicle.id" name="id" required style="background: var(--bg-tertiary);" />
+          </div>
+          <div>
+            <label>Vehicle Type</label>
+            <select [(ngModel)]="newVehicle.type" name="type">
+              <option value="Bus">Bus</option>
+              <option value="Mini Bus">Mini Bus</option>
+              <option value="SUV">SUV</option>
+              <option value="Car">Car</option>
+            </select>
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px;">
+          <div>
+            <label>Vehicle Name / Label</label>
+            <input type="text" [(ngModel)]="newVehicle.name" name="name" required placeholder="e.g. Saffron Express 1" />
+          </div>
+          <div>
+            <label>Number Plate</label>
+            <input type="text" [(ngModel)]="newVehicle.numberPlate" name="numberPlate" required placeholder="e.g. MH-12-PQ-1234" />
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 16px;">
+          <div>
+            <label>Seat Capacity</label>
+            <input type="number" [(ngModel)]="newVehicle.capacity" name="capacity" min="1" max="100" required />
+          </div>
+          <div>
+            <label>Driver Name</label>
+            <input type="text" [(ngModel)]="newVehicle.driverName" name="driverName" required placeholder="Driver Full Name" />
+          </div>
+        </div>
+        <div>
+          <label>Driver Phone Number</label>
+          <input type="text" [(ngModel)]="newVehicle.driverPhone" name="driverPhone" required placeholder="Phone Number" />
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 10px;">
+          <button type="button" class="btn btn-outline" (click)="showVehicleModal = false">Cancel</button>
+          <button type="submit" class="btn btn-primary">Register Vehicle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<style>
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+</style>

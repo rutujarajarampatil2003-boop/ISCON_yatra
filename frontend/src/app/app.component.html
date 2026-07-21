@@ -1,0 +1,131 @@
+<div style="display: flex; height: 100vh; overflow: hidden; background: var(--bg-primary);">
+  <!-- Sidebar -->
+  <aside class="glass-panel" style="width: 260px; height: 100%; border-radius: 0; border: none; border-right: 1px solid var(--border-color); display: flex; flex-direction: column; padding: 24px 16px; background: var(--bg-secondary); z-index: 100;">
+    <!-- Logo Section -->
+    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 32px; padding: 0 8px;">
+      <img src="icon.webp" alt="ISCON Yatra Logo"
+           style="width: 42px; height: 42px; border-radius: 10px; object-fit: contain; background: #fff; padding: 3px; box-shadow: 0 2px 8px rgba(99, 102, 241, 0.25);" />
+      <div>
+        <h2 style="font-size: 17px; font-weight: 700; letter-spacing: -0.5px; color: var(--text-primary);">ISCON Yatra</h2>
+        <p style="font-size: 11px; color: var(--text-muted); font-weight: 500; text-transform: uppercase;">Management Portal</p>
+      </div>
+    </div>
+
+    <!-- Navigation Links -->
+    <nav style="display: flex; flex-direction: column; gap: 6px; flex: 1;">
+      <a routerLink="/dashboard" routerLinkActive="active" 
+         class="sidebar-link">
+        <svg style="width: 18px; height: 18px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2v-4zM14 16a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2v-4z"></path>
+        </svg>
+        <span>Dashboard</span>
+      </a>
+
+      <a routerLink="/yatris" routerLinkActive="active" 
+         class="sidebar-link">
+        <svg style="width: 18px; height: 18px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+        </svg>
+        <span>Pilgrims Directory</span>
+      </a>
+
+      <a routerLink="/packages" routerLinkActive="active" 
+         class="sidebar-link">
+        <svg style="width: 18px; height: 18px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path>
+        </svg>
+        <span>Tour Packages</span>
+      </a>
+
+      <a routerLink="/hotels" routerLinkActive="active" 
+         class="sidebar-link">
+        <svg style="width: 18px; height: 18px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+        </svg>
+        <span>Ashram & Lodging</span>
+      </a>
+
+      <a routerLink="/transit" routerLinkActive="active" 
+         class="sidebar-link">
+        <svg style="width: 18px; height: 18px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+        </svg>
+        <span>Transit Tracker</span>
+      </a>
+
+      <a routerLink="/operations" routerLinkActive="active" 
+         class="sidebar-link">
+        <svg style="width: 18px; height: 18px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
+        </svg>
+        <span>Operational Control</span>
+      </a>
+    </nav>
+
+
+  </aside>
+
+  <!-- Main Content Wrapper -->
+  <div style="flex: 1; display: flex; flex-direction: column; height: 100%;">
+    <!-- Top Header -->
+    <header class="glass-panel" style="min-height: 64px; border-radius: 0; border: none; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; padding: 0 24px; background: var(--bg-secondary); flex-wrap: wrap; gap: 12px;">
+      <div style="display: flex; align-items: center; gap: 20px; flex-wrap: wrap;">
+        <!-- Global Package Dropdown — always visible -->
+        <div style="display: flex; align-items: center; gap: 8px; border-left: 1px solid var(--border-color); padding-left: 20px;">
+          <svg style="width: 14px; height: 14px; color: var(--primary); flex-shrink: 0;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+          </svg>
+          <span style="font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap;">Active Tour:</span>
+          <select [ngModel]="selectedPackageId" (ngModelChange)="onPackageChange($event)"
+                  [disabled]="packages.length === 0"
+                  style="min-width: 200px; max-width: 280px; padding: 7px 12px; font-size: 13px; font-weight: 600; border-radius: 8px; background: var(--bg-primary); border: 1.5px solid var(--primary); color: var(--text-primary); outline: none; cursor: pointer; transition: var(--transition); box-shadow: 0 0 0 2px rgba(79,70,229,0.08);">
+            <option value="">{{ packages.length === 0 ? 'Loading packages...' : 'All Devotional Packages' }}</option>
+            <option *ngFor="let pkg of packages" [value]="pkg.id">{{ pkg.name }}</option>
+          </select>
+        </div>
+      </div>
+      
+      <!-- User profile info -->
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div style="text-align: right;">
+          <p style="font-size: 13px; font-weight: 600; color: var(--text-primary);">Shree Krishna Sewak</p>
+          <p style="font-size: 11px; color: var(--text-muted);">Yatra Administrator</p>
+        </div>
+        <div style="width: 36px; height: 36px; border-radius: 50%; background: var(--border-color); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--primary);">
+          A
+        </div>
+      </div>
+    </header>
+
+    <!-- Page Outlet -->
+    <main style="flex: 1; overflow-y: auto;">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>
+
+<style>
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 8px;
+  transition: var(--transition);
+}
+
+.sidebar-link:hover {
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-primary);
+}
+
+.sidebar-link.active {
+  background: rgba(99, 102, 241, 0.1);
+  color: var(--primary);
+  border: 1px solid rgba(99, 102, 241, 0.15);
+}
+</style>

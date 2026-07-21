@@ -1,0 +1,1434 @@
+<div class="animated-fade-in" style="padding: 24px;">
+  <!-- Header -->
+  <div style="margin-bottom: 24px;">
+    <h1 style="font-size: 28px; font-weight: 700; margin-bottom: 4px; letter-spacing: -0.5px;">Operational Control Center</h1>
+
+  </div>
+
+  <div *ngIf="loading" style="display: flex; justify-content: center; align-items: center; height: 250px; flex-direction: column; gap: 12px;">
+    <div style="width: 32px; height: 32px; border: 3px solid var(--border-color); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite;"></div>
+    <p style="color: var(--text-secondary); font-size: 14px;">Synching control logs...</p>
+  </div>
+
+  <div *ngIf="!loading" class="animated-fade-in">
+    <!-- Horizontal Tab List -->
+    <div style="display: flex; border-bottom: 1px solid var(--border-color); gap: 24px; margin-bottom: 24px; overflow-x: auto; padding-bottom: 2px;">
+      <button (click)="setTab('announcements')" 
+              [style.color]="activeTab === 'announcements' ? 'var(--primary)' : 'var(--text-secondary)'"
+              [style.border-bottom]="activeTab === 'announcements' ? '2px solid var(--primary)' : 'none'"
+              style="background: transparent; border: none; font-family: var(--font-family); font-size: 15px; font-weight: 600; padding: 10px 4px; cursor: pointer; outline: none; transition: var(--transition);">
+        Announcements
+      </button>
+      <button (click)="setTab('volunteers')" 
+              [style.color]="activeTab === 'volunteers' ? 'var(--primary)' : 'var(--text-secondary)'"
+              [style.border-bottom]="activeTab === 'volunteers' ? '2px solid var(--primary)' : 'none'"
+              style="background: transparent; border: none; font-family: var(--font-family); font-size: 15px; font-weight: 600; padding: 10px 4px; cursor: pointer; outline: none; transition: var(--transition);">
+        Volunteers
+      </button>
+      <button (click)="setTab('incomes')" 
+              [style.color]="activeTab === 'incomes' ? 'var(--primary)' : 'var(--text-secondary)'"
+              [style.border-bottom]="activeTab === 'incomes' ? '2px solid var(--primary)' : 'none'"
+              style="background: transparent; border: none; font-family: var(--font-family); font-size: 15px; font-weight: 600; padding: 10px 4px; cursor: pointer; outline: none; transition: var(--transition);">
+        💰 Finance Ledger
+      </button>
+      <button (click)="setTab('medical')" 
+              [style.color]="activeTab === 'medical' ? 'var(--primary)' : 'var(--text-secondary)'"
+              [style.border-bottom]="activeTab === 'medical' ? '2px solid var(--primary)' : 'none'"
+              style="background: transparent; border: none; font-family: var(--font-family); font-size: 15px; font-weight: 600; padding: 10px 4px; cursor: pointer; outline: none; transition: var(--transition);">
+        Medical Incidents
+      </button>
+      <button (click)="setTab('lost')" 
+              [style.color]="activeTab === 'lost' ? 'var(--primary)' : 'var(--text-secondary)'"
+              [style.border-bottom]="activeTab === 'lost' ? '2px solid var(--primary)' : 'none'"
+              style="background: transparent; border: none; font-family: var(--font-family); font-size: 15px; font-weight: 600; padding: 10px 4px; cursor: pointer; outline: none; transition: var(--transition);">
+        Lost & Found
+      </button>
+    </div>
+
+    <!-- Tab Panels -->
+    <!-- 1. ANNOUNCEMENTS -->
+    <div *ngIf="activeTab === 'announcements'" class="animated-fade-in" style="display: grid; grid-template-columns: 1fr 1.8fr; gap: 24px;">
+      <!-- Add Announcement Form -->
+      <div class="glass-panel" style="padding: 24px; align-self: start;">
+        <h3 style="font-size: 18px; font-weight: 600; margin-bottom: 16px;">Publish Announcement</h3>
+        <form (submit)="addAnnouncement()" style="display: flex; flex-direction: column; gap: 14px;">
+          <div>
+            <label>Title</label>
+            <input type="text" [(ngModel)]="newAnnouncement.title" name="title" required placeholder="Announcement Title" />
+          </div>
+          <div>
+            <label>Content Text</label>
+            <textarea [(ngModel)]="newAnnouncement.content" name="content" required placeholder="Write details here..." rows="4"></textarea>
+          </div>
+          <div>
+            <label>Broadcast Priority</label>
+            <select [(ngModel)]="newAnnouncement.priority" name="priority">
+              <option value="Normal">Normal</option>
+              <option value="Urgent">Urgent</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary" style="margin-top: 10px;">Broadcast Announcement</button>
+        </form>
+      </div>
+
+      <!-- Announcements List -->
+      <div class="glass-panel" style="padding: 24px;">
+        <h3 style="font-size: 18px; font-weight: 600; margin-bottom: 16px;">Active Feeds</h3>
+        <div *ngIf="filteredAnnouncements.length === 0" style="text-align: center; color: var(--text-muted); font-size: 14px; padding: 48px;">
+          No announcements published yet.
+        </div>
+        <div *ngFor="let ann of filteredAnnouncements" style="margin-bottom: 16px; padding: 16px; background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 8px;">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+            <h4 style="font-size: 16px; font-weight: 600; color: var(--text-primary);">{{ ann.title }}</h4>
+            <span [class.badge-danger]="ann.priority === 'Urgent'" [class.badge-info]="ann.priority !== 'Urgent'" class="badge">
+              {{ ann.priority }}
+            </span>
+          </div>
+          <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.5;">{{ ann.content }}</p>
+          <div style="margin-top: 10px; font-size: 11px; color: var(--text-muted);">
+            Broadcasted on: {{ ann.time | date:'medium' }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. VOLUNTEERS -->
+    <div *ngIf="activeTab === 'volunteers'" class="glass-panel animated-fade-in" style="padding: 24px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
+        <h3 style="font-size: 18px; font-weight: 600;">Volunteer Roster</h3>
+        <button class="btn btn-primary" (click)="openVolunteerModal()">
+          <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+          </svg>
+          Add Volunteer
+        </button>
+      </div>
+      <div *ngIf="filteredVolunteers.length === 0" style="text-align: center; color: var(--text-muted); font-size: 14px; padding: 48px;">
+        No volunteers registered yet.
+      </div>
+      <div class="table-container" *ngIf="filteredVolunteers.length > 0">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th style="width: 28px;"></th>
+              <th>Volunteer Name</th>
+              <th>Assigned Department</th>
+              <th>Duty Time</th>
+              <th style="text-align: center;">Balance</th>
+              <th style="text-align: center;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <ng-container *ngFor="let vol of filteredVolunteers">
+              <!-- Main Row -->
+              <tr (click)="toggleVolDetail(vol.id)" style="cursor: pointer;"
+                  [style.background]="expandedVolId === vol.id ? 'rgba(99,102,241,0.06)' : ''">
+                <!-- Expand arrow -->
+                <td style="padding: 8px 6px; text-align: center; color: var(--text-muted); font-size: 11px;"
+                    [style.transform]="expandedVolId === vol.id ? 'rotate(90deg)' : 'rotate(0deg)'"
+                    style="transition: transform 0.2s; display: inline-block;">▶</td>
+                <!-- 1. Volunteer Name -->
+                <td style="font-weight: 600; color: var(--text-primary);">
+                  <div>{{ vol.name }}</div>
+                  <div style="font-size: 11px; color: var(--text-muted); font-weight: 400;" *ngIf="vol.phone">{{ vol.phone }}</div>
+                </td>
+                <!-- 2. Assigned Department -->
+                <td><span class="badge badge-info">{{ vol.assignedDepartment }}</span></td>
+                <!-- 3. Duty Time (Shift) -->
+                <td style="font-size: 13px; color: var(--text-secondary);">{{ vol.shift }}</td>
+                <!-- 4. Balance -->
+                <td style="text-align: center;">
+                  <ng-container *ngIf="volunteerAdvances[vol.id] || getVolunteerExpenses(vol.id) > 0 || getVolunteerTransferBalance(vol.id) !== 0">
+                    <span style="font-weight: 800; padding: 4px 12px; border-radius: 14px; font-size: 13px;"
+                          [style.background]="getVolunteerBalance(vol.id) >= 0 ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)'"
+                          [style.color]="getVolunteerBalance(vol.id) >= 0 ? 'var(--secondary)' : 'var(--danger)'">
+                      ₹{{ getVolunteerBalance(vol.id) | number }}
+                    </span>
+                  </ng-container>
+                  <span *ngIf="!volunteerAdvances[vol.id] && getVolunteerExpenses(vol.id) === 0 && getVolunteerTransferBalance(vol.id) === 0"
+                        style="color: var(--text-muted); font-size: 12px;">₹0</span>
+                </td>
+
+                <!-- 5. Edit & Delete Actions -->
+                <td style="text-align: center; white-space: nowrap;" (click)="$event.stopPropagation()">
+                  <div style="display: flex; gap: 6px; justify-content: center;">
+                    <button type="button" class="btn btn-outline"
+                            style="font-size: 11px; padding: 4px 8px; border-color: var(--primary); color: var(--primary); display: inline-flex; align-items: center; gap: 4px;"
+                            (click)="openEditVolunteerModal(vol, $event)"
+                            title="Edit Volunteer">
+                      ✏️ Edit
+                    </button>
+                    <button type="button" class="btn btn-outline"
+                            style="font-size: 11px; padding: 4px 8px; border-color: var(--danger); color: var(--danger); display: inline-flex; align-items: center; gap: 4px;"
+                            (click)="openVolDeleteConfirm(vol, $event)"
+                            title="Delete Volunteer">
+                      🗑️ Delete
+                    </button>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- Expanded Ledger Row -->
+              <tr *ngIf="expandedVolId === vol.id">
+                <td colspan="6" style="padding: 0; border-top: none;">
+                  <div style="background: rgba(99,102,241,0.03); border-top: 1px dashed rgba(99,102,241,0.25); border-bottom: 1px dashed rgba(99,102,241,0.15); padding: 14px 20px;">
+
+                    <!-- Header strip -->
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+                      <span style="font-size: 13px; font-weight: 700; color: var(--primary);">
+                        📋 {{ vol.name }} – Advance Ledger
+                      </span>
+                      <button type="button" class="btn btn-outline"
+                              style="font-size: 11px; padding: 4px 10px; border-color: var(--primary); color: var(--primary);"
+                              (click)="openAdvanceModal(vol); $event.stopPropagation()">
+                        {{ volunteerAdvances[vol.id] ? '✏️ Edit Advance' : '💰 Give Advance' }}
+                      </button>
+                    </div>
+
+                    <!-- No activity message -->
+                    <div *ngIf="getVolunteerLedger(vol.id).length === 0"
+                         style="text-align: center; color: var(--text-muted); font-size: 12px; font-style: italic; padding: 16px 0;">
+                      अजून कोणतीही advance किंवा खर्चाची नोंद नाही. (No advance or expense recorded yet.)
+                    </div>
+
+                    <!-- Ledger Table -->
+                    <table *ngIf="getVolunteerLedger(vol.id).length > 0"
+                           style="width: 100%; border-collapse: collapse; font-size: 12px;">
+                      <thead>
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                          <th style="text-align: left; padding: 5px 8px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); font-weight: 700;">Date</th>
+                          <th style="text-align: left; padding: 5px 8px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); font-weight: 700;">Description</th>
+                          <th style="text-align: right; padding: 5px 8px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); font-weight: 700;">Amount</th>
+                          <th style="text-align: right; padding: 5px 8px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); font-weight: 700;">Running Balance</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <ng-container *ngFor="let entry of getVolunteerLedger(vol.id)">
+                          <!-- Main ledger row -->
+                          <tr [style.border-bottom]="entry.type === 'expense' && entry.items && entry.items.length > 0 ? 'none' : '1px solid rgba(0,0,0,0.04)'"
+                              [style.background]="entry.type === 'expense' ? 'rgba(239,68,68,0.02)' : 'transparent'">
+                            <td style="padding: 6px 8px; color: var(--text-muted); white-space: nowrap; vertical-align: top;">
+                              {{ entry.date || '—' }}
+                            </td>
+                            <td style="padding: 6px 8px; font-weight: 600; vertical-align: top;">
+                              <span *ngIf="entry.type === 'advance'"
+                                    style="display: inline-flex; align-items: center; gap: 5px; color: var(--primary);">
+                                💰 {{ entry.label }}
+                              </span>
+                              <span *ngIf="entry.type === 'transfer-in'"
+                                    style="display: inline-flex; align-items: center; gap: 5px; color: var(--secondary);">
+                                ↗ {{ entry.label }}
+                              </span>
+                              <span *ngIf="entry.type === 'transfer-out'"
+                                    style="display: inline-flex; align-items: center; gap: 5px; color: #f59e0b;">
+                                ↙ {{ entry.label }}
+                              </span>
+                              <span *ngIf="entry.type === 'expense'"
+                                    style="display: inline-flex; align-items: center; gap: 5px; color: var(--danger);">
+                                📤 {{ entry.label }}
+                              </span>
+                            </td>
+                            <td style="padding: 6px 8px; text-align: right; font-weight: 700; white-space: nowrap; vertical-align: top;"
+                                [style.color]="entry.amount >= 0 ? 'var(--secondary)' : 'var(--danger)'">
+                              {{ entry.amount >= 0 ? '+' : '' }}₹{{ entry.amount | number }}
+                            </td>
+                            <td style="padding: 6px 8px; text-align: right; font-weight: 800; white-space: nowrap; vertical-align: top;"
+                                [style.color]="entry.running >= 0 ? 'var(--secondary)' : 'var(--danger)'">
+                              ₹{{ entry.running | number }}
+                            </td>
+                          </tr>
+
+                          <!-- Itemwise breakdown row (only for expenses with items) -->
+                          <tr *ngIf="entry.type === 'expense' && entry.items && entry.items.length > 0"
+                              style="border-bottom: 1px solid rgba(0,0,0,0.04);">
+                            <td></td>
+                            <td colspan="3" style="padding: 4px 8px 10px 20px;">
+                              <div style="display: flex; flex-wrap: wrap; gap: 5px;">
+                                <span *ngFor="let it of entry.items"
+                                      style="display: inline-flex; align-items: center; gap: 4px; background: rgba(239,68,68,0.07); border: 1px solid rgba(239,68,68,0.15); border-radius: 6px; padding: 3px 8px; font-size: 11px; color: var(--text-secondary);">
+                                  <span style="font-weight: 600; color: var(--text-primary);">{{ it.item }}</span>
+                                  <span style="color: var(--text-muted);">×{{ it.unit }}</span>
+                                  <span style="color: var(--text-muted);">&#64;₹{{ it.unitPrice | number }}</span>
+                                  <span style="font-weight: 700; color: var(--danger);">= ₹{{ (it.unit * it.unitPrice) | number }}</span>
+                                </span>
+                              </div>
+                            </td>
+                          </tr>
+                        </ng-container>
+
+                      </tbody>
+                      <tfoot>
+                        <tr style="border-top: 2px solid var(--border-color); background: rgba(99,102,241,0.04);">
+                          <td colspan="2" style="padding: 10px 8px; font-weight: 700; font-size: 12px; color: var(--text-primary);">
+                            🏦 Net Balance Remaining
+                            <div style="font-size: 10px; font-weight: 500; color: var(--text-muted); margin-top: 3px;">
+                              Advance दिला − केलेला खर्च = शिल्लक
+                            </div>
+                          </td>
+                          <!-- Advance − Expenses formula -->
+                          <td style="padding: 10px 8px; text-align: right; vertical-align: middle;">
+                            <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 11px;">
+                              <span style="color: var(--primary); font-weight: 700;">+₹{{ (volunteerAdvances[vol.id] || 0) | number }}</span>
+                              <span style="color: var(--danger); font-weight: 700;">−₹{{ getVolunteerExpenses(vol.id) | number }}</span>
+                            </div>
+                          </td>
+                          <!-- Final Balance -->
+                          <td style="padding: 10px 8px; text-align: right; font-weight: 800; font-size: 15px;"
+                              [style.color]="getVolunteerBalance(vol.id) >= 0 ? 'var(--secondary)' : 'var(--danger)'">
+                            {{ getVolunteerBalance(vol.id) >= 0 ? '' : '−' }}₹{{ (getVolunteerBalance(vol.id) < 0 ? -getVolunteerBalance(vol.id) : getVolunteerBalance(vol.id)) | number }}
+                            <div style="font-size: 10px; font-weight: 600; margin-top: 2px;">
+                              {{ getVolunteerBalance(vol.id) >= 0 ? '✅ शिल्लक आहे' : '⚠️ जास्त खर्च!' }}
+                            </div>
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+
+                  </div>
+                </td>
+              </tr>
+            </ng-container>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 3. INTEGRATED FINANCE LEDGER (Income + Expenses Combined) -->
+    <div *ngIf="activeTab === 'incomes'" class="animated-fade-in" style="display: flex; flex-direction: column; gap: 20px;">
+
+      <!-- ── Summary Cards Row ── -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;">
+        <!-- Card 1: Total Income -->
+        <div class="glass-panel" style="padding: 20px; border-left: 4px solid var(--secondary);">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <div>
+              <p style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--secondary); margin-bottom: 6px;">🟢 Total Income (एकूण आवक/जमा)</p>
+              <h2 style="font-size: 26px; font-weight: 800; color: var(--secondary);">+₹{{ totalCombinedIncome | number }}</h2>
+              <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">{{ filteredIncomes.length + filteredYatriPayments.length }} नोंदी (Deposits & Fees)</p>
+            </div>
+            <span style="font-size: 28px;">📥</span>
+          </div>
+        </div>
+
+        <!-- Card 2: Total Expenses -->
+        <div class="glass-panel" style="padding: 20px; border-left: 4px solid var(--danger);">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <div>
+              <p style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--danger); margin-bottom: 6px;">🔴 Total Expenses (एकूण खर्च/जावक)</p>
+              <h2 style="font-size: 26px; font-weight: 800; color: var(--danger);">−₹{{ totalCombinedExpense | number }}</h2>
+              <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">{{ filteredExpenses.length }} नोंदी (Operational Costs)</p>
+            </div>
+            <span style="font-size: 28px;">📤</span>
+          </div>
+        </div>
+
+        <!-- Card 3: Net Balance -->
+        <div class="glass-panel" style="padding: 20px;"
+             [style.border-left]="netFinanceBalance >= 0 ? '4px solid #10B981' : '4px solid var(--danger)'">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <div>
+              <p style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px;"
+                 [style.color]="netFinanceBalance >= 0 ? '#10B981' : 'var(--danger)'">💰 Net Balance (रक्कम शिल्लक)</p>
+              <h2 style="font-size: 26px; font-weight: 800;"
+                  [style.color]="netFinanceBalance >= 0 ? '#10B981' : 'var(--danger)'">
+                {{ netFinanceBalance >= 0 ? '+' : '' }}₹{{ netFinanceBalance | number }}
+              </h2>
+              <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">
+                {{ netFinanceBalance >= 0 ? '🟢 शिल्लक रक्कम (Income − Expenses)' : '🔴 तुटवडा (Deficit)' }}
+              </p>
+            </div>
+            <span style="font-size: 28px;">{{ netFinanceBalance >= 0 ? '💹' : '📉' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Single Unified Finance Ledger Panel ── -->
+      <div class="glass-panel" style="padding: 24px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 14px; flex-wrap: wrap; gap: 12px;">
+          <div>
+            <h3 style="font-size: 18px; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
+              <span>📊</span> Financial Transactions Ledger / आर्थिक व्यवहारांची नोंद
+            </h3>
+            <p style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+              जमा (Income) आणि खर्च (Expense) या दोन्ही व्यवहारांची एकत्रित यादी
+            </p>
+          </div>
+
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button class="btn btn-primary" style="font-weight: 700; padding: 9px 16px; font-size: 13px;" (click)="openUnifiedFinanceModal('Income')">
+              ➕ Add Transaction / नवीन व्यवहार नोंदवा
+            </button>
+            <button class="btn btn-outline" style="font-weight: 700; padding: 9px 16px; font-size: 13px; border-color: var(--primary); color: var(--primary);" (click)="openGiveAdvanceModal()">
+              💸 Give Volunteer Advance / स्वयंसेवक ॲडव्हान्स
+            </button>
+          </div>
+        </div>
+
+        <!-- Empty State -->
+        <div *ngIf="combinedFinanceLedger.length === 0" style="text-align: center; padding: 48px; color: var(--text-muted);">
+          <div style="font-size: 48px; margin-bottom: 10px;">🧾</div>
+          <p style="font-size: 14px; font-style: italic;">कोणताही व्यवहार नोंदवलेला नाही.</p>
+          <button class="btn btn-primary" style="margin-top: 14px; font-size: 13px;" (click)="openUnifiedFinanceModal('Income')">
+            + पहिला व्यवहार नोंदवा
+          </button>
+        </div>
+
+        <!-- Single Combined Table -->
+        <div class="table-container" *ngIf="combinedFinanceLedger.length > 0">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Date (तारीख)</th>
+                <th style="text-align: center;">Transaction Type</th>
+                <th>Party / Name (कोणाकडून / कोणाला)</th>
+                <th>Category &amp; Remarks</th>
+                <th>Mode</th>
+                <th style="text-align: right; color: var(--secondary);">Income (जमा)</th>
+                <th style="text-align: right; color: var(--danger);">Expense (खर्च)</th>
+                <th style="text-align: center;">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of combinedFinanceLedger">
+                <td style="font-size: 13px; font-weight: 500; color: var(--text-secondary);">
+                  {{ item.date || '—' }}
+                </td>
+                <td style="text-align: center;">
+                  <span class="badge" 
+                        [style.background]="item.kind === 'Income' ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)'"
+                        [style.color]="item.kind === 'Income' ? 'var(--secondary)' : 'var(--danger)'"
+                        style="font-size: 11px; padding: 4px 10px; font-weight: 700;">
+                    {{ item.kind === 'Income' ? '🟢 Income (जमा)' : '🔴 Expense (खर्च)' }}
+                  </span>
+                </td>
+                <td style="font-weight: 700; color: var(--text-primary);">
+                  {{ item.party }}
+                </td>
+                <td>
+                  <span class="badge badge-info" style="font-size: 10px; margin-right: 6px;">{{ item.category }}</span>
+                  <span *ngIf="item.description" style="font-size: 12px; color: var(--text-muted);">{{ item.description }}</span>
+                </td>
+                <td style="font-size: 12px; color: var(--text-secondary);">
+                  {{ item.mode }}
+                </td>
+                <td style="text-align: right; font-weight: 800; font-size: 14px; color: var(--secondary);">
+                  <span *ngIf="item.kind === 'Income'">+₹{{ item.amount | number }}</span>
+                  <span *ngIf="item.kind !== 'Income'" style="color: var(--text-muted); font-weight: 400; font-size: 12px;">—</span>
+                </td>
+                <td style="text-align: right; font-weight: 800; font-size: 14px; color: var(--danger);">
+                  <span *ngIf="item.kind === 'Expense'">−₹{{ item.amount | number }}</span>
+                  <span *ngIf="item.kind !== 'Expense'" style="color: var(--text-muted); font-weight: 400; font-size: 12px;">—</span>
+                </td>
+                <td style="text-align: center;" (click)="$event.stopPropagation()">
+                  <button type="button" class="btn btn-outline" 
+                          style="font-size: 11px; padding: 4px 8px; border-color: var(--danger); color: var(--danger);"
+                          (click)="deleteUnifiedTransaction(item, $event)" title="Delete Transaction">
+                    🗑️ Delete
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ══ VOLUNTEER ADVANCE LEDGER (part of Finance tab) ══ -->
+    <div *ngIf="activeTab === 'incomes'" class="animated-fade-in" style="margin-top: 20px;">
+      <div class="glass-panel" style="padding: 20px;">
+
+        <!-- Header -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border-color);">
+          <div>
+            <h3 style="font-size: 16px; font-weight: 700; color: var(--text-primary);">👛 Volunteer Advance Ledger</h3>
+            <p style="font-size: 12px; color: var(--text-muted);">Advance given · Expenses used · Balance remaining · Transfers tracked</p>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn btn-outline" style="font-size: 12px; padding: 7px 12px; border-color: var(--primary); color: var(--primary);" (click)="openTransferModal()">⇄ Transfer</button>
+          </div>
+        </div>
+
+        <!-- Summary strip -->
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px;">
+
+          <!-- Card 1: Total Advance Given -->
+          <div style="background: rgba(99,102,241,0.06); border-radius: 8px; padding: 12px; border-left: 3px solid var(--primary);">
+            <p style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--primary); margin-bottom: 4px;">💰 एकूण Advance दिला</p>
+            <p style="font-size: 20px; font-weight: 800; color: var(--primary);">₹{{ totalAdvancesGiven | number }}</p>
+            <p style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">Total Advance Given</p>
+          </div>
+
+          <!-- Card 2: Volunteer Expenses from Advance -->
+          <div style="background: rgba(239,68,68,0.06); border-radius: 8px; padding: 12px; border-left: 3px solid var(--danger);">
+            <p style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--danger); margin-bottom: 4px;">📤 केलेला खर्च (Advance मधून)</p>
+            <p style="font-size: 20px; font-weight: 800; color: var(--danger);">− ₹{{ totalVolunteerExpenses | number }}</p>
+            <p style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">Expenses by Volunteers</p>
+          </div>
+
+          <!-- Card 3: Net Balance Remaining = Advance - Expenses -->
+          <div style="border-radius: 8px; padding: 12px;"
+               [style.background]="totalAdvanceBalance >= 0 ? 'rgba(16,185,129,0.09)' : 'rgba(239,68,68,0.09)'"
+               [style.border-left]="totalAdvanceBalance >= 0 ? '3px solid var(--secondary)' : '3px solid var(--danger)'">
+            <p style="font-size: 10px; font-weight: 700; text-transform: uppercase; margin-bottom: 4px;"
+               [style.color]="totalAdvanceBalance >= 0 ? 'var(--secondary)' : 'var(--danger)'">
+              🏦 शिल्लक (Advance − खर्च)
+            </p>
+            <p style="font-size: 20px; font-weight: 800;"
+               [style.color]="totalAdvanceBalance >= 0 ? 'var(--secondary)' : 'var(--danger)'">
+              {{ totalAdvanceBalance >= 0 ? '' : '−' }}₹{{ (totalAdvanceBalance < 0 ? -totalAdvanceBalance : totalAdvanceBalance) | number }}
+            </p>
+            <p style="font-size: 10px; margin-top: 2px;"
+               [style.color]="totalAdvanceBalance >= 0 ? 'var(--secondary)' : 'var(--danger)'">
+              {{ totalAdvanceBalance >= 0 ? '✅ Balance Remaining' : '⚠️ Over-spent!' }}
+            </p>
+          </div>
+
+        </div>
+
+        <!-- Volunteer Advance Cards -->
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <div *ngFor="let vol of volunteers"
+               style="border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 16px; background: var(--bg-secondary);">
+            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+
+              <!-- Volunteer info -->
+              <div style="flex: 1; min-width: 160px;">
+                <div style="font-size: 14px; font-weight: 700; color: var(--text-primary);">{{ vol.name }}</div>
+                <div style="font-size: 11px; color: var(--text-muted);">{{ vol.assignedDepartment }}</div>
+              </div>
+
+              <!-- Advance given -->
+              <div style="text-align: center; min-width: 90px;">
+                <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Advance</div>
+                <div style="font-size: 15px; font-weight: 800; color: var(--primary);">₹{{ (volunteerAdvances[vol.id] || 0) | number }}</div>
+              </div>
+
+              <!-- Transfers -->
+              <div *ngIf="getVolunteerTransferBalance(vol.id) !== 0" style="text-align: center; min-width: 90px;">
+                <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Transfer</div>
+                <div style="font-size: 14px; font-weight: 700;"
+                     [style.color]="getVolunteerTransferBalance(vol.id) >= 0 ? 'var(--secondary)' : 'var(--danger)'">
+                  {{ getVolunteerTransferBalance(vol.id) >= 0 ? '+' : '' }}₹{{ getVolunteerTransferBalance(vol.id) | number }}
+                </div>
+              </div>
+
+              <!-- Expenses used -->
+              <div style="text-align: center; min-width: 90px;">
+                <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Spent</div>
+                <div style="font-size: 15px; font-weight: 800; color: var(--danger);">₹{{ getVolunteerExpenses(vol.id) | number }}</div>
+              </div>
+
+              <!-- Balance -->
+              <div style="text-align: center; min-width: 90px; padding: 6px 12px; border-radius: 8px;"
+                   [style.background]="getVolunteerBalance(vol.id) >= 0 ? 'rgba(16,185,129,0.08)' : 'rgba(239,68,68,0.08)'">
+                <div style="font-size: 10px; text-transform: uppercase; font-weight: 700;"
+                     [style.color]="getVolunteerBalance(vol.id) >= 0 ? 'var(--secondary)' : 'var(--danger)'">Balance</div>
+                <div style="font-size: 16px; font-weight: 800;"
+                     [style.color]="getVolunteerBalance(vol.id) >= 0 ? 'var(--secondary)' : 'var(--danger)'">
+                  ₹{{ getVolunteerBalance(vol.id) | number }}
+                </div>
+              </div>
+
+              <!-- Give/Edit Advance button -->
+              <button type="button" class="btn btn-outline"
+                      style="font-size: 11px; padding: 6px 12px; border-color: var(--primary); color: var(--primary); white-space: nowrap;"
+                      (click)="openAdvanceModal(vol)">
+                {{ volunteerAdvances[vol.id] ? '✏️ Edit Advance' : '💰 Give Advance' }}
+              </button>
+            </div>
+          </div>
+
+          <div *ngIf="volunteers.length === 0" style="text-align: center; color: var(--text-muted); font-size: 13px; padding: 24px; font-style: italic;">
+            No volunteers registered yet. Add volunteers first.
+          </div>
+        </div>
+
+        <!-- Transfer History -->
+        <div *ngIf="volunteerTransfers.length > 0" style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-color);">
+          <h4 style="font-size: 13px; font-weight: 700; color: var(--text-primary); margin-bottom: 10px;">⇄ Transfer History</h4>
+          <div style="display: flex; flex-direction: column; gap: 6px;">
+            <div *ngFor="let tr of volunteerTransfers"
+                 style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--bg-tertiary); border-radius: 8px; font-size: 12px; border-left: 3px solid var(--primary);">
+              <span style="font-weight: 700; color: var(--danger);">{{ getVolunteerName(tr.fromId) }}</span>
+              <span style="color: var(--text-muted);">→</span>
+              <span style="font-weight: 700; color: var(--secondary);">{{ getVolunteerName(tr.toId) }}</span>
+              <span style="background: rgba(99,102,241,0.1); color: var(--primary); padding: 2px 8px; border-radius: 12px; font-weight: 700;">₹{{ tr.amount | number }}</span>
+              <span style="color: var(--text-muted);">{{ tr.date }}</span>
+              <span *ngIf="tr.note" style="color: var(--text-muted); font-style: italic; flex: 1;">· {{ tr.note }}</span>
+              <button type="button" (click)="deleteTransfer(tr.id)"
+                      style="margin-left: auto; background: none; border: none; color: var(--danger); cursor: pointer; font-size: 13px;">🗑</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══ GIVE ADVANCE MODAL ══ -->
+    <div *ngIf="showAdvanceModal"
+         style="position: fixed; inset: 0; background: rgba(15,23,42,0.45); backdrop-filter: blur(8px); z-index: 1000; display: flex; justify-content: center; align-items: center; padding: 20px;">
+      <div class="glass-panel" style="width: 100%; max-width: 400px; padding: 28px; background: var(--bg-secondary); border-top: 3px solid var(--primary); border-radius: 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border-color);">
+          <div>
+            <h2 style="font-size: 18px; font-weight: 700; color: var(--text-primary);">💰 Give Advance</h2>
+            <p style="font-size: 12px; color: var(--text-muted); margin-top: 3px;">{{ selectedAdvanceVol?.name }} · {{ selectedAdvanceVol?.assignedDepartment }}</p>
+          </div>
+          <button class="btn btn-outline" style="padding: 6px 10px;" (click)="showAdvanceModal = false">✕</button>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+          <div>
+            <label style="font-weight: 600; font-size: 13px;">Advance Amount (₹) <span style="color: var(--danger);">*</span></label>
+            <input type="number" [(ngModel)]="advanceGivenAmount" name="advanceAmt" min="0" placeholder="0.00"
+                   style="margin-top: 6px; font-size: 18px; font-weight: 700;" />
+          </div>
+          <div style="background: rgba(99,102,241,0.06); border-radius: 8px; padding: 12px; font-size: 13px; color: var(--text-secondary);">
+            <div>Advance: <strong style="color: var(--primary);">₹{{ advanceGivenAmount | number }}</strong></div>
+            <div>Expenses so far: <strong style="color: var(--danger);">₹{{ getVolunteerExpenses(selectedAdvanceVol?.id) | number }}</strong></div>
+            <div style="margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border-color);">
+              Balance after: <strong [style.color]="(advanceGivenAmount - getVolunteerExpenses(selectedAdvanceVol?.id)) >= 0 ? 'var(--secondary)' : 'var(--danger)'">
+                ₹{{ (advanceGivenAmount - getVolunteerExpenses(selectedAdvanceVol?.id)) | number }}
+              </strong>
+            </div>
+          </div>
+          <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--border-color); padding-top: 14px;">
+            <button type="button" class="btn btn-outline" (click)="showAdvanceModal = false">Cancel</button>
+            <button type="button" class="btn btn-primary" style="padding: 10px 24px; font-weight: 700;" (click)="saveAdvance()">💾 Save Advance</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ TRANSFER ADVANCE MODAL ══ -->
+    <div *ngIf="showTransferModal"
+         style="position: fixed; inset: 0; background: rgba(15,23,42,0.45); backdrop-filter: blur(8px); z-index: 1000; display: flex; justify-content: center; align-items: center; padding: 20px;">
+      <div class="glass-panel" style="width: 100%; max-width: 480px; padding: 28px; background: var(--bg-secondary); border-top: 3px solid var(--primary); border-radius: 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border-color);">
+          <div>
+            <h2 style="font-size: 18px; font-weight: 700; color: var(--text-primary);">⇄ Advance Transfer</h2>
+            <p style="font-size: 12px; color: var(--text-muted);">Transfer advance from one volunteer to another</p>
+          </div>
+          <button class="btn btn-outline" style="padding: 6px 10px;" (click)="showTransferModal = false">✕</button>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+
+          <!-- From Volunteer -->
+          <div style="position: relative;">
+            <label style="font-weight: 600; font-size: 13px;">From Volunteer (Sender) <span style="color: var(--danger);">*</span></label>
+            <div (click)="showTransferFromDropdown = !showTransferFromDropdown"
+                 style="margin-top: 6px; display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #fff; border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer; font-size: 13px;">
+              <span style="font-weight: 500; color: var(--text-primary);">
+                {{ transferFromVol ? transferFromVol.name + ' · ₹' + (volunteerAdvances[transferFromVol.id] || 0) + ' advance' : 'Select sender...' }}
+              </span>
+              <span style="font-size: 10px;">▼</span>
+            </div>
+            <div *ngIf="showTransferFromDropdown"
+                 style="position: absolute; left: 0; right: 0; top: 100%; background: #fff; border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); z-index: 1200; margin-top: 4px; padding: 8px;">
+              <input type="text" [(ngModel)]="transferFromSearch" name="tfFromSearch" placeholder="Search..."
+                     style="padding: 7px 10px; font-size: 12px; border-radius: 6px; margin-bottom: 4px;"
+                     (click)="$event.stopPropagation()" />
+              <div style="max-height: 150px; overflow-y: auto;">
+                <div *ngFor="let v of filteredTransferFrom" (click)="selectTransferFrom(v)"
+                     style="padding: 8px 10px; cursor: pointer; border-radius: 6px; font-size: 12px; display: flex; justify-content: space-between;"
+                     onmouseover="this.style.background='var(--bg-tertiary)'" onmouseout="this.style.background='transparent'">
+                  <span style="font-weight: 600;">{{ v.name }}</span>
+                  <span style="color: var(--primary); font-size: 11px;">₹{{ (volunteerAdvances[v.id] || 0) | number }} avail</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- To Volunteer -->
+          <div style="position: relative;">
+            <label style="font-weight: 600; font-size: 13px;">To Volunteer (Receiver) <span style="color: var(--danger);">*</span></label>
+            <div (click)="showTransferToDropdown = !showTransferToDropdown"
+                 style="margin-top: 6px; display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #fff; border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer; font-size: 13px;">
+              <span style="font-weight: 500; color: var(--text-primary);">
+                {{ transferToVol ? transferToVol.name + ' · ' + transferToVol.assignedDepartment : 'Select receiver...' }}
+              </span>
+              <span style="font-size: 10px;">▼</span>
+            </div>
+            <div *ngIf="showTransferToDropdown"
+                 style="position: absolute; left: 0; right: 0; top: 100%; background: #fff; border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); z-index: 1200; margin-top: 4px; padding: 8px;">
+              <input type="text" [(ngModel)]="transferToSearch" name="tfToSearch" placeholder="Search..."
+                     style="padding: 7px 10px; font-size: 12px; border-radius: 6px; margin-bottom: 4px;"
+                     (click)="$event.stopPropagation()" />
+              <div style="max-height: 150px; overflow-y: auto;">
+                <div *ngFor="let v of filteredTransferTo" (click)="selectTransferTo(v)"
+                     style="padding: 8px 10px; cursor: pointer; border-radius: 6px; font-size: 12px; display: flex; justify-content: space-between;"
+                     onmouseover="this.style.background='var(--bg-tertiary)'" onmouseout="this.style.background='transparent'">
+                  <span style="font-weight: 600;">{{ v.name }}</span>
+                  <span style="color: var(--text-muted); font-size: 11px;">{{ v.assignedDepartment }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Amount + Date -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div>
+              <label style="font-weight: 600; font-size: 13px;">Amount (₹) <span style="color: var(--danger);">*</span></label>
+              <input type="number" [(ngModel)]="newTransfer.amount" name="trAmount" min="1" placeholder="0"
+                     style="margin-top: 6px;" />
+            </div>
+            <div>
+              <label style="font-weight: 600; font-size: 13px;">Date</label>
+              <input type="date" [(ngModel)]="newTransfer.date" name="trDate" style="margin-top: 6px;" />
+            </div>
+          </div>
+
+          <!-- Note -->
+          <div>
+            <label style="font-weight: 600; font-size: 13px;">Note (Optional)</label>
+            <input type="text" [(ngModel)]="newTransfer.note" name="trNote" placeholder="e.g. Petrol money"
+                   style="margin-top: 6px;" />
+          </div>
+
+          <!-- Preview -->
+          <div *ngIf="transferFromVol && transferToVol && newTransfer.amount > 0"
+               style="background: rgba(99,102,241,0.06); border: 1px solid rgba(99,102,241,0.2); border-radius: 8px; padding: 10px 14px; font-size: 13px; display: flex; align-items: center; gap: 8px;">
+            <span style="font-weight: 700; color: var(--danger);">{{ transferFromVol.name }}</span>
+            <span style="color: var(--text-muted);">gives</span>
+            <span style="font-weight: 800; color: var(--primary);">₹{{ newTransfer.amount | number }}</span>
+            <span style="color: var(--text-muted);">to</span>
+            <span style="font-weight: 700; color: var(--secondary);">{{ transferToVol.name }}</span>
+          </div>
+
+          <!-- Buttons -->
+          <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--border-color); padding-top: 14px;">
+            <button type="button" class="btn btn-outline" (click)="showTransferModal = false">Cancel</button>
+            <button type="button" class="btn btn-primary" style="padding: 10px 22px; font-weight: 700;"
+                    [disabled]="!newTransfer.fromId || !newTransfer.toId || !newTransfer.amount"
+                    (click)="saveTransfer()">💾 Save Transfer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. MEDICAL INCIDENTS -->
+    <div *ngIf="activeTab === 'medical'" class="glass-panel animated-fade-in" style="padding: 24px;">
+      <h3 style="font-size: 18px; font-weight: 600; margin-bottom: 16px;">Medical Incidents Log</h3>
+      <div *ngIf="filteredIncidents.length === 0" style="text-align: center; color: var(--text-muted); font-size: 14px; padding: 48px;">
+        No medical incidents logged yet.
+      </div>
+      <div class="table-container" *ngIf="filteredIncidents.length > 0">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th>Log ID</th>
+              <th>Yatri Name</th>
+              <th>Symptoms</th>
+              <th>Treatment Provided</th>
+              <th>Doctor Name</th>
+              <th>Date</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let med of filteredIncidents">
+              <td style="font-weight: 600; color: var(--accent-orange);">{{ med.id }}</td>
+              <td style="font-weight: 500;">{{ med.yatriName }}</td>
+              <td>{{ med.symptoms }}</td>
+              <td>{{ med.treatment }}</td>
+              <td>{{ med.doctorName }}</td>
+              <td>{{ med.date }}</td>
+              <td>
+                <span [class.badge-success]="med.status === 'Treated'" [class.badge-warning]="med.status !== 'Treated'" class="badge">
+                  {{ med.status }}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 5. LOST & FOUND -->
+    <div *ngIf="activeTab === 'lost'" class="animated-fade-in" style="display: grid; grid-template-columns: 1fr 1.8fr; gap: 24px;">
+      <!-- Add Lost Item Form -->
+      <div class="glass-panel" style="padding: 24px; align-self: start;">
+        <h3 style="font-size: 18px; font-weight: 600; margin-bottom: 16px;">Log Lost/Found Item</h3>
+        <form (submit)="addLostItem()" style="display: flex; flex-direction: column; gap: 14px;">
+          <div>
+            <label>Item Name</label>
+            <input type="text" [(ngModel)]="newLostItem.itemName" name="itemName" required placeholder="Item Name (e.g. Wallet)" />
+          </div>
+          <div>
+            <label>Description Details</label>
+            <input type="text" [(ngModel)]="newLostItem.description" name="desc" placeholder="Details (e.g. Leather, black)" />
+          </div>
+          <div>
+            <label>Category</label>
+            <select [(ngModel)]="newLostItem.category" name="category">
+              <option value="Valuables">Valuables</option>
+              <option value="Electronics">Electronics</option>
+              <option value="Personal Items">Personal Items</option>
+            </select>
+          </div>
+          <div>
+            <label>Report Status</label>
+            <select [(ngModel)]="newLostItem.status" name="status">
+              <option value="Lost">Lost</option>
+              <option value="Found">Found</option>
+              <option value="Claimed">Claimed</option>
+            </select>
+          </div>
+          <div>
+            <label>Reporting Location</label>
+            <input type="text" [(ngModel)]="newLostItem.location" name="location" placeholder="e.g. Ashram Lobby" />
+          </div>
+          <button type="submit" class="btn btn-primary" style="margin-top: 10px;">Log Item Entry</button>
+        </form>
+      </div>
+
+      <!-- Lost Items List -->
+      <div class="glass-panel" style="padding: 24px;">
+        <h3 style="font-size: 18px; font-weight: 600; margin-bottom: 16px;">Belongings Ledger</h3>
+        <div *ngIf="filteredLostItemsList.length === 0" style="text-align: center; color: var(--text-muted); font-size: 14px; padding: 48px;">
+          No lost or found items logged.
+        </div>
+        <div class="table-container" *ngIf="filteredLostItemsList.length > 0">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Item ID</th>
+                <th>Item Name</th>
+                <th>Category</th>
+                <th>Reported Date</th>
+                <th>Location</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of filteredLostItemsList">
+                <td style="font-weight: 600; color: var(--primary);">{{ item.id }}</td>
+                <td>
+                  <div style="font-weight: 500;">{{ item.itemName }}</div>
+                  <div style="font-size: 11px; color: var(--text-muted);">{{ item.description }}</div>
+                </td>
+                <td>{{ item.category }}</td>
+                <td>{{ item.reportedDate }}</td>
+                <td>{{ item.location }}</td>
+                <td>
+                  <span [class.badge-danger]="item.status === 'Lost'" 
+                        [class.badge-warning]="item.status === 'Found'" 
+                        [class.badge-success]="item.status === 'Claimed'" 
+                        class="badge">
+                    {{ item.status }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ ADD INCOME MODAL ══ -->
+  <div *ngIf="showFinanceModal"
+       style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(8px); z-index: 1000; display: flex; justify-content: center; align-items: center; padding: 20px;">
+    <div class="glass-panel" style="width: 100%; max-width: 520px; padding: 28px; background: var(--bg-secondary);">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 2px solid var(--secondary); padding-bottom: 12px;">
+        <h2 style="font-size: 20px; font-weight: 700;">📥 Add Income Entry</h2>
+        <button class="btn btn-outline" style="padding: 5px 9px;" (click)="showFinanceModal = false">✕</button>
+      </div>
+
+      <form (submit)="addIncome()" style="display: flex; flex-direction: column; gap: 16px;">
+        <!-- Yatri Member selector -->
+        <div style="position: relative;">
+          <label>Select Yatri Member (Source)</label>
+          <div (click)="toggleYatriIncomeDropdown()"
+               style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #ffffff; border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer; font-size: 14px;">
+            <span style="color: var(--text-primary); font-weight: 500;">
+              {{ selectedYatriForIncome ? selectedYatriForIncome.name + ' (' + selectedYatriForIncome.id + ')' : 'Choose pilgrim member...' }}
+            </span>
+            <span style="font-size: 10px; color: var(--text-muted);">▼</span>
+          </div>
+          <!-- Dropdown -->
+          <div *ngIf="showYatriIncomeDropdown"
+               style="position: absolute; left: 0; right: 0; top: 100%; background: #ffffff; border: 1px solid var(--border-color); border-radius: 8px; box-shadow: var(--shadow-lg); z-index: 1100; margin-top: 4px; padding: 8px; display: flex; flex-direction: column; gap: 6px;">
+            <input type="text" [(ngModel)]="yatriSearchForIncome" name="yatriIncomeSearch"
+                   (input)="filterYatrisForIncome()" placeholder="Search pilgrim..."
+                   style="padding: 8px 12px; font-size: 13px; border-radius: 6px;"
+                   (click)="$event.stopPropagation()" />
+            <div style="max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px;">
+              <div *ngFor="let y of (yatriSearchForIncome ? filteredYatrisForIncome : allowedYatris)"
+                   (click)="selectYatriForIncome(y)"
+                   style="padding: 8px 12px; cursor: pointer; border-radius: 6px; font-size: 13px; display: flex; justify-content: space-between;"
+                   onmouseover="this.style.background='var(--bg-tertiary)'" onmouseout="this.style.background='transparent'">
+                <span style="font-weight: 500;">{{ y.name }}</span>
+                <span style="font-size: 11px; color: var(--text-muted);">{{ y.id }}</span>
+              </div>
+              <div *ngIf="yatriSearchForIncome && filteredYatrisForIncome.length === 0"
+                   style="padding: 8px; text-align: center; color: var(--text-muted); font-size: 12px; font-style: italic;">No match</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+          <div>
+            <label>Payment Type</label>
+            <select [(ngModel)]="newIncome.type" name="type">
+              <option value="Payment">Yatra Registration Fee</option>
+              <option value="Donation">Donation</option>
+              <option value="Sponsorship">Sponsorship</option>
+              <option value="Prasadam Sewa">Prasadam Sewa</option>
+              <option value="Miscellaneous">Miscellaneous</option>
+            </select>
+          </div>
+          <div>
+            <label>Payment Mode</label>
+            <select [(ngModel)]="newIncome.mode" name="mode">
+              <option value="UPI">UPI / GPay</option>
+              <option value="Cash">Cash</option>
+              <option value="Net Banking">Net Banking</option>
+              <option value="Cheque">Cheque</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px;">
+          <div>
+            <label>Amount (₹)</label>
+            <input type="number" [(ngModel)]="newIncome.amount" name="amount" required min="1" />
+          </div>
+          <div>
+            <label>Date</label>
+            <input type="date" [(ngModel)]="newIncome.date" name="date" required />
+          </div>
+        </div>
+        <div>
+          <label>Description (Optional)</label>
+          <input type="text" [(ngModel)]="newIncome.description" name="description" placeholder="e.g. Kartik Yatra registration" />
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 6px;">
+          <button type="button" class="btn btn-outline" (click)="showFinanceModal = false">Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="!newIncome.amount">Add Income</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ══ ADD EXPENSE MODAL ══ -->
+  <div *ngIf="showExpenseModal"
+       style="position: fixed; inset: 0; background: rgba(15,23,42,0.5); backdrop-filter: blur(8px); z-index: 1000; display: flex; justify-content: center; align-items: center; padding: 16px; overflow-y: auto;">
+    <div class="glass-panel" style="width: 100%; max-width: 620px; padding: 28px; background: var(--bg-secondary); border-top: 3px solid var(--danger); border-radius: 12px; max-height: 90vh; overflow-y: auto;">
+
+      <!-- Header -->
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--border-color);">
+        <div>
+          <h2 style="font-size: 20px; font-weight: 700; color: var(--text-primary);">📤 Add Expense Entry</h2>
+          <p style="font-size: 12px; color: var(--text-muted); margin-top: 3px;">Select volunteer → add items → save</p>
+        </div>
+        <button class="btn btn-outline" style="padding: 6px 10px;" (click)="showExpenseModal = false">✕</button>
+      </div>
+
+      <form (ngSubmit)="addExpense()" style="display: flex; flex-direction: column; gap: 16px;">
+
+        <!-- ── Step 1: Volunteer Selector ── -->
+        <div style="background: var(--bg-tertiary); border-radius: 10px; padding: 14px;">
+          <p style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--primary); margin-bottom: 10px;">Step 1 · Select Volunteer</p>
+
+          <!-- Department Filter -->
+          <div style="margin-bottom: 8px;">
+            <label style="font-size: 12px; font-weight: 600;">Filter by Department</label>
+            <select [(ngModel)]="expenseDeptFilter" name="expenseDept" style="margin-top: 4px; font-size: 13px;">
+              <option value="">All Departments</option>
+              <option *ngFor="let dept of uniqueDepartments" [value]="dept">{{ dept }}</option>
+            </select>
+          </div>
+
+          <!-- Volunteer Dropdown Trigger -->
+          <div style="position: relative;">
+            <div (click)="toggleExpenseVolDropdown()"
+                 style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #fff; border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer; font-size: 13px;">
+              <span style="color: var(--text-primary); font-weight: 500;">
+                {{ selectedExpenseVol ? selectedExpenseVol.name + ' · ' + selectedExpenseVol.assignedDepartment : 'Select volunteer from list...' }}
+              </span>
+              <span style="font-size: 10px; color: var(--text-muted);">▼</span>
+            </div>
+            <!-- Dropdown panel -->
+            <div *ngIf="showExpenseVolDropdown"
+                 style="position: absolute; left: 0; right: 0; top: 100%; background: #fff; border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); z-index: 1200; margin-top: 4px; padding: 8px; display: flex; flex-direction: column; gap: 6px;">
+              <input type="text" [(ngModel)]="expenseVolSearch" name="expenseVolSearch"
+                     placeholder="Search volunteer..."
+                     style="padding: 8px 12px; font-size: 13px; border-radius: 6px;"
+                     (click)="$event.stopPropagation()" />
+              <div style="max-height: 160px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px;">
+                <div *ngFor="let vol of filteredVolsForExpense"
+                     (click)="selectExpenseVolunteer(vol)"
+                     style="padding: 8px 12px; cursor: pointer; border-radius: 6px; font-size: 13px; display: flex; justify-content: space-between; align-items: center;"
+                     onmouseover="this.style.background='var(--bg-tertiary)'" onmouseout="this.style.background='transparent'">
+                  <span style="font-weight: 600;">{{ vol.name }}</span>
+                  <span style="font-size: 10px; color: var(--text-muted); background: rgba(99,102,241,0.08); padding: 2px 7px; border-radius: 12px;">{{ vol.assignedDepartment }}</span>
+                </div>
+                <div *ngIf="filteredVolsForExpense.length === 0"
+                     style="padding: 8px; text-align: center; color: var(--text-muted); font-size: 12px; font-style: italic;">No volunteer found</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Step 2: Mode + Date + Category ── -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+          <div>
+            <label style="font-weight: 600; font-size: 12px;">Category</label>
+            <select [(ngModel)]="newExpense.category" name="category" style="margin-top: 4px; font-size: 13px;">
+              <option value="Food & Prasadam">🍽️ Food &amp; Prasadam</option>
+              <option value="Transport">🚌 Transport</option>
+              <option value="Medical">🏥 Medical</option>
+              <option value="Accommodation">🏨 Accommodation</option>
+              <option value="Security">🛡️ Security</option>
+              <option value="Communication">📡 Communication</option>
+              <option value="Volunteer Allowance">👐 Vol. Allowance</option>
+              <option value="Miscellaneous">📦 Misc.</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-weight: 600; font-size: 12px;">Payment Mode</label>
+            <select [(ngModel)]="newExpense.mode" name="mode" style="margin-top: 4px; font-size: 13px;">
+              <option value="Cash">💵 Cash</option>
+              <option value="UPI">📱 UPI</option>
+              <option value="Net Banking">🏦 Net Banking</option>
+              <option value="Cheque">📄 Cheque</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-weight: 600; font-size: 12px;">Date <span style="color: var(--danger);">*</span></label>
+            <input type="date" [(ngModel)]="newExpense.date" name="date" required style="margin-top: 4px; font-size: 13px;" />
+          </div>
+        </div>
+
+        <!-- ── Step 3: Items Table ── -->
+        <div style="background: var(--bg-tertiary); border-radius: 10px; padding: 14px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+            <p style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--danger);">Step 2 · Add Items</p>
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <span style="font-size: 11px; color: var(--text-muted);">Quick Add:</span>
+              <button type="button" (click)="addExpenseItem()"
+                      style="font-size: 11px; padding: 4px 8px; background: var(--border-color); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; font-weight: 600; transition: var(--transition);"
+                      onmouseover="this.style.background='var(--bg-secondary)'" onmouseout="this.style.background='var(--border-color)'">+1 Row</button>
+              <button type="button" (click)="addMultipleExpenseItems(3)"
+                      style="font-size: 11px; padding: 4px 8px; background: var(--border-color); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; font-weight: 600; transition: var(--transition);"
+                      onmouseover="this.style.background='var(--bg-secondary)'" onmouseout="this.style.background='var(--border-color)'">+3 Rows</button>
+              <button type="button" (click)="addMultipleExpenseItems(5)"
+                      style="font-size: 11px; padding: 4px 8px; background: var(--border-color); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; font-weight: 600; transition: var(--transition);"
+                      onmouseover="this.style.background='var(--bg-secondary)'" onmouseout="this.style.background='var(--border-color)'">+5 Rows</button>
+            </div>
+          </div>
+
+          <!-- Items header -->
+          <div style="display: grid; grid-template-columns: 2fr 0.7fr 1fr 1fr 0.5fr; gap: 6px; padding: 4px 2px; border-bottom: 1px solid var(--border-color); margin-bottom: 6px;">
+            <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Item Name *</span>
+            <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Qty</span>
+            <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Unit Price ₹</span>
+            <span style="font-size: 10px; font-weight: 700; color: var(--danger); text-transform: uppercase;">Total ₹</span>
+            <span></span>
+          </div>
+
+          <!-- Item rows -->
+          <div *ngFor="let itm of expenseItems; let idx = index"
+               style="display: grid; grid-template-columns: 2fr 0.7fr 1fr 1fr 0.5fr; gap: 6px; align-items: center; margin-bottom: 6px;">
+            <!-- Trigger new row auto-creation on typing -->
+            <input type="text" [(ngModel)]="itm.item" [name]="'item_' + idx"
+                   (input)="onItemNameChange(idx)"
+                   placeholder="Item name (e.g. Potatoes)" style="font-size: 12px; padding: 7px 10px;" />
+            <input type="number" [(ngModel)]="itm.unit" [name]="'unit_' + idx" min="1" style="font-size: 12px; padding: 7px 8px;" />
+            <!-- Trigger new row on pressing Enter in the last price field -->
+            <input type="number" [(ngModel)]="itm.unitPrice" [name]="'unitPrice_' + idx" min="0" placeholder="0"
+                   (keydown.enter)="$event.preventDefault(); idx === expenseItems.length - 1 ? addExpenseItem() : null"
+                   style="font-size: 12px; padding: 7px 8px;" />
+            <div style="font-size: 13px; font-weight: 700; color: var(--danger); padding: 7px 4px;">₹{{ (itm.unit * itm.unitPrice) | number }}</div>
+            <button type="button" (click)="removeExpenseItem(idx)"
+                    style="background: rgba(239,68,68,0.1); color: var(--danger); border: none; border-radius: 6px; cursor: pointer; padding: 6px 8px; font-size: 14px;">✕</button>
+          </div>
+
+          <div *ngIf="expenseItems.length === 0" style="text-align: center; color: var(--text-muted); font-size: 12px; font-style: italic; padding: 8px;">No items added. Click '+1 Row'.</div>
+
+          <!-- Items Total -->
+          <div *ngIf="expenseItems.length > 0" style="display: flex; justify-content: flex-end; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border-color);">
+            <span style="font-size: 14px; font-weight: 800; color: var(--danger);">Grand Total: ₹{{ expenseTotal | number }}</span>
+          </div>
+        </div>
+
+        <!-- ── Remarks + Approved By ── -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div>
+            <label style="font-weight: 600; font-size: 12px;">Description / Remarks</label>
+            <input type="text" [(ngModel)]="newExpense.description" name="description" placeholder="Optional notes" style="margin-top: 4px; font-size: 13px;" />
+          </div>
+          <div>
+            <label style="font-weight: 600; font-size: 12px;">Approved By</label>
+            <input type="text" [(ngModel)]="newExpense.approvedBy" name="approvedBy" placeholder="Manager name" style="margin-top: 4px; font-size: 13px;" />
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 16px; margin-top: 4px;">
+          <div style="font-size: 12px; color: var(--text-muted);">
+            <span *ngIf="selectedExpenseVol">👤 {{ selectedExpenseVol.name }}</span>
+            <span *ngIf="expenseItems.length > 0"> · {{ expenseItems.length }} item(s) · <strong style="color: var(--danger);">₹{{ expenseTotal | number }}</strong></span>
+          </div>
+          <div style="display: flex; gap: 10px;">
+            <button type="button" class="btn btn-outline" style="padding: 10px 18px;" (click)="showExpenseModal = false">Cancel</button>
+            <button type="submit" class="btn btn-primary"
+                    style="padding: 10px 22px; background: var(--danger); border-color: var(--danger); font-weight: 700;">
+              💾 Save Expense
+            </button>
+          </div>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+
+
+  <div *ngIf="showVolunteerModal" style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(8px); z-index: 1000; display: flex; justify-content: center; align-items: center; padding: 20px;">
+    <div class="glass-panel" style="width: 100%; max-width: 780px; padding: 28px; background: var(--bg-secondary); border-top: 3px solid var(--primary); border-radius: 12px; animation: fadeIn 0.3s ease;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+        <h2 style="font-size: 20px; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
+          <span>{{ isEditVolunteer ? '✏️' : '➕' }}</span> {{ isEditVolunteer ? 'Edit Volunteer / माहिती बदला' : 'Add Volunteer / स्वयंसेवक नोंदणी' }}
+        </h2>
+        <button class="btn btn-outline" style="padding: 6px 10px;" (click)="showVolunteerModal = false">✕</button>
+      </div>
+
+      <form (submit)="addVolunteer()" style="display: flex; flex-direction: column; gap: 18px;">
+        
+        <!-- Row 1: Name, Phone, Advance, Department -->
+        <div style="display: grid; grid-template-columns: 1.2fr 1fr 0.8fr 1fr; gap: 14px;">
+          
+          <!-- 1. Volunteer Name (from Yatri List) -->
+          <div style="position: relative;">
+            <label style="font-weight: 600; font-size: 12px; display: flex; align-items: center; gap: 4px;">
+              <span>👤</span> Volunteer Name (from Yatri List)
+            </label>
+            <div (click)="toggleYatriDropdown()" 
+                 style="margin-top: 4px; display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; background: #ffffff; border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer; font-size: 13px;">
+              <span style="font-weight: 500; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                {{ selectedYatriForVolunteer ? selectedYatriForVolunteer.name : (newVolunteer.name || 'Search pilgrim name / यात्री शोध...') }}
+              </span>
+              <span style="font-size: 10px; color: var(--text-muted);">▼</span>
+            </div>
+
+            <!-- Dropdown Options Panel -->
+            <div *ngIf="showYatriDropdown" 
+                 style="position: absolute; left: 0; right: 0; top: 100%; background: #ffffff; border: 1px solid var(--border-color); border-radius: 8px; box-shadow: var(--shadow-lg); z-index: 1100; margin-top: 4px; padding: 8px; display: flex; flex-direction: column; gap: 6px;">
+              <input type="text" 
+                     [(ngModel)]="yatriSearchQuery" 
+                     name="yatriSearch" 
+                     (input)="filterYatrisForVolunteer()"
+                     placeholder="Search pilgrim name / यात्री शोध..." 
+                     style="padding: 7px 10px; font-size: 12px; border-radius: 6px;" 
+                     (click)="$event.stopPropagation()" />
+              
+              <div style="max-height: 160px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px;">
+                <div *ngFor="let yatri of (yatriSearchQuery ? filteredYatris : allowedYatris)" 
+                     (click)="selectYatriFromDropdown(yatri)"
+                     style="padding: 7px 10px; cursor: pointer; border-radius: 6px; font-size: 12px; display: flex; justify-content: space-between; align-items: center;"
+                     onmouseover="this.style.background='var(--bg-tertiary)'" 
+                     onmouseout="this.style.background='transparent'">
+                  <span style="font-weight: 500; color: var(--text-primary);">{{ yatri.name }}</span>
+                  <span style="font-size: 10px; color: var(--text-muted);">ID: {{ yatri.id }}</span>
+                </div>
+                <div *ngIf="yatriSearchQuery && filteredYatris.length === 0" style="padding: 8px; text-align: center; color: var(--text-muted); font-size: 12px; font-style: italic;">
+                  No pilgrim matches found
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Mobile Phone -->
+          <div>
+            <label style="font-weight: 600; font-size: 12px;">Mobile Phone</label>
+            <input type="text" [(ngModel)]="newVolunteer.phone" name="volPhone" placeholder="Auto-filled or enter number" style="margin-top: 4px; font-size: 13px;" required />
+          </div>
+
+          <!-- 3. Advance Given (₹) -->
+          <div>
+            <label style="font-weight: 600; font-size: 12px; display: flex; align-items: center; gap: 4px;">
+              <span>💵</span> Advance Given (₹)
+            </label>
+            <input type="number" [(ngModel)]="newVolunteer.advanceAmount" name="advanceAmount" min="0" placeholder="0" style="margin-top: 4px; font-size: 13px;" />
+          </div>
+
+          <!-- 4. Assigned Department -->
+          <div>
+            <label style="font-weight: 600; font-size: 12px;">Assigned Department</label>
+            <select [(ngModel)]="newVolunteer.assignedDepartment" name="dept" style="margin-top: 4px; font-size: 13px;">
+              <option value="Food">Food / Prasad</option>
+              <option value="Accommodation">Accommodation</option>
+              <option value="Transport">Transport</option>
+              <option value="Religious">Religious</option>
+              <option value="Medical">Medical</option>
+              <option value="General">General</option>
+            </select>
+          </div>
+
+        </div>
+
+        <!-- Row 2: Shift details, Duty Location -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+          
+          <!-- 5. Shift details -->
+          <div>
+            <label style="font-weight: 600; font-size: 12px;">Shift details</label>
+            <select [(ngModel)]="newVolunteer.shift" name="shift" style="margin-top: 4px; font-size: 13px;">
+              <option value="Morning (6 AM - 2 PM)">Morning (6 AM - 2 PM)</option>
+              <option value="Evening (2 PM - 10 PM)">Evening (2 PM - 10 PM)</option>
+              <option value="Night (10 PM - 6 AM)">Night (10 PM - 6 AM)</option>
+            </select>
+          </div>
+
+          <!-- 6. Duty Location -->
+          <div>
+            <label style="font-weight: 600; font-size: 12px;">Duty Location</label>
+            <input type="text" [(ngModel)]="newVolunteer.dutyLocation" name="loc" placeholder="e.g. Dining Hall, Gate 2" required style="margin-top: 4px; font-size: 13px;" />
+          </div>
+
+        </div>
+
+        <!-- Action Buttons -->
+        <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 10px; border-top: 1px solid var(--border-color); padding-top: 14px;">
+          <button type="button" class="btn btn-outline" (click)="showVolunteerModal = false">Cancel</button>
+          <button type="submit" class="btn btn-primary" style="padding: 10px 24px; font-weight: 700;" [disabled]="!newVolunteer.name">
+            {{ isEditVolunteer ? '💾 Update Volunteer' : '➕ Save Volunteer' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+
+<style>
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+</style>
+
+
+<!-- ══════════════════════════════════════════════════════
+     EXPENSE DELETE CONFIRM MODAL
+══════════════════════════════════════════════════════ -->
+<div *ngIf="showExpenseDeleteConfirm"
+     style="position: fixed; inset: 0; background: rgba(15,23,42,0.55); backdrop-filter: blur(8px); z-index: 1000; display: flex; justify-content: center; align-items: center; padding: 20px;">
+  <div class="glass-panel" style="width: 100%; max-width: 400px; padding: 28px; background: var(--bg-secondary); border-top: 3px solid var(--danger); text-align: center; animation: fadeInModal 0.2s ease;">
+    <div style="font-size: 44px; margin-bottom: 12px;">🗑️</div>
+    <h2 style="font-size: 18px; font-weight: 700; margin-bottom: 8px; color: var(--danger);">Expense Delete करायचा?</h2>
+    <div style="background: rgba(239,68,68,0.06); border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; text-align: left;">
+      <div style="font-size: 13px; font-weight: 700; color: var(--text-primary);">{{ expenseToDelete?.paidTo }}</div>
+      <div style="font-size: 12px; color: var(--text-muted); margin-top: 3px;">
+        <span *ngIf="expenseToDelete?.department">{{ expenseToDelete?.department }} · </span>
+        {{ expenseToDelete?.category }} · {{ expenseToDelete?.date }}
+      </div>
+      <div style="font-size: 16px; font-weight: 800; color: var(--danger); margin-top: 6px;">−₹{{ expenseToDelete?.amount | number }}</div>
+    </div>
+<!-- ══════════════════════════════════════════════════════
+     VOLUNTEER DELETE CONFIRM MODAL
+══════════════════════════════════════════════════════ -->
+<div *ngIf="showVolDeleteConfirm"
+     style="position: fixed; inset: 0; background: rgba(15,23,42,0.55); backdrop-filter: blur(8px); z-index: 1000; display: flex; justify-content: center; align-items: center; padding: 20px;">
+  <div class="glass-panel" style="width: 100%; max-width: 420px; padding: 28px; background: var(--bg-secondary); border-top: 3px solid var(--danger); text-align: center; animation: fadeInModal 0.2s ease;">
+    <div style="font-size: 44px; margin-bottom: 12px;">🗑️</div>
+    <h2 style="font-size: 18px; font-weight: 700; margin-bottom: 8px; color: var(--danger);">Volunteer डिलीट करायचा?</h2>
+    <div style="background: rgba(239,68,68,0.06); border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; text-align: left;">
+      <div style="font-size: 14px; font-weight: 700; color: var(--text-primary);">{{ volToDelete?.name }}</div>
+      <div style="font-size: 12px; color: var(--text-muted); margin-top: 3px;">
+        {{ volToDelete?.assignedDepartment }} · {{ volToDelete?.phone }}
+      </div>
+      <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+        Location: {{ volToDelete?.dutyLocation }} · Shift: {{ volToDelete?.shift }}
+      </div>
+    </div>
+    <p style="font-size: 12px; color: var(--danger); margin-bottom: 22px; font-style: italic;">⚠️ या स्वयंसेवकाची नोंद डेटाबेसमधून कायमची निघून जाईल!</p>
+    <div style="display: flex; justify-content: center; gap: 12px;">
+      <button class="btn btn-outline" (click)="showVolDeleteConfirm = false; volToDelete = null">Cancel</button>
+      <button class="btn btn-outline"
+              style="border-color: var(--danger); color: var(--danger); font-weight: 700;"
+              (click)="confirmDeleteVolunteer()">🗑️ हो, Delete करा</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     UNIFIED TRANSACTION MODAL (Income / Expense)
+══════════════════════════════════════════════════════ -->
+<div *ngIf="showUnifiedFinanceModal" style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(8px); z-index: 1000; display: flex; justify-content: center; align-items: center; padding: 20px;">
+  <div class="glass-panel" style="width: 100%; max-width: 540px; padding: 28px; background: var(--bg-secondary); border-top: 4px solid var(--primary); border-radius: 12px; animation: fadeIn 0.3s ease;">
+    
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+      <h2 style="font-size: 19px; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
+        <span>💳</span> Add Financial Transaction / व्यवहार नोंदवा
+      </h2>
+      <button class="btn btn-outline" style="padding: 6px 10px;" (click)="showUnifiedFinanceModal = false">✕</button>
+    </div>
+
+    <form (submit)="saveUnifiedTransaction()" style="display: flex; flex-direction: column; gap: 16px;">
+      
+      <!-- Transaction Type Switch (Income vs Expense) -->
+      <div>
+        <label style="font-weight: 700; font-size: 12px; margin-bottom: 6px; display: block;">Transaction Type (व्यवहाराचा प्रकार)</label>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: rgba(0,0,0,0.04); padding: 5px; border-radius: 8px; border: 1px solid var(--border-color);">
+          <button type="button" 
+                  (click)="unifiedFinance.kind = 'Income'; unifiedFinance.category = 'Payment'"
+                  [style.background]="unifiedFinance.kind === 'Income' ? 'var(--secondary)' : 'transparent'"
+                  [style.color]="unifiedFinance.kind === 'Income' ? '#ffffff' : 'var(--text-primary)'"
+                  style="padding: 10px; border: none; border-radius: 6px; font-weight: 700; cursor: pointer; transition: var(--transition); font-size: 13px;">
+            🟢 Income (आवक / जमा)
+          </button>
+          <button type="button" 
+                  (click)="unifiedFinance.kind = 'Expense'; unifiedFinance.category = 'Food & Prasadam'"
+                  [style.background]="unifiedFinance.kind === 'Expense' ? 'var(--danger)' : 'transparent'"
+                  [style.color]="unifiedFinance.kind === 'Expense' ? '#ffffff' : 'var(--text-primary)'"
+                  style="padding: 10px; border: none; border-radius: 6px; font-weight: 700; cursor: pointer; transition: var(--transition); font-size: 13px;">
+            🔴 Expense (जावक / खर्च)
+          </button>
+        </div>
+      </div>
+
+      <!-- Party Name -->
+      <div>
+        <label style="font-weight: 600; font-size: 12px;">
+          {{ unifiedFinance.kind === 'Income' ? 'Received From (कोणाकडून जमा झाले) *' : 'Paid To / Vendor (कोणाला दिले / खर्च विक्रेता) *' }}
+        </label>
+        <input type="text" [(ngModel)]="unifiedFinance.party" name="party" [placeholder]="unifiedFinance.kind === 'Income' ? 'Enter Pilgrim or Donor Name' : 'Enter Vendor or Recipient Name'" required style="margin-top: 4px; font-size: 13px;" />
+      </div>
+
+      <!-- Amount & Date -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+        <div>
+          <label style="font-weight: 600; font-size: 12px;">Amount (रक्कम ₹) *</label>
+          <input type="number" [(ngModel)]="unifiedFinance.amount" name="amount" min="1" placeholder="0" required style="margin-top: 4px; font-size: 13px;" />
+        </div>
+        <div>
+          <label style="font-weight: 600; font-size: 12px;">Transaction Date *</label>
+          <input type="date" [(ngModel)]="unifiedFinance.date" name="txDate" required style="margin-top: 4px; font-size: 13px;" />
+        </div>
+      </div>
+
+      <!-- Category & Payment Mode -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+        <div>
+          <label style="font-weight: 600; font-size: 12px;">Category (वर्गवारी)</label>
+          <select *ngIf="unifiedFinance.kind === 'Income'" [(ngModel)]="unifiedFinance.category" name="cat" style="margin-top: 4px; font-size: 13px;">
+            <option value="Payment">Payment / जमा</option>
+            <option value="Donation">Donation / देणगी</option>
+            <option value="Sponsorship">Sponsorship</option>
+            <option value="Other">Other / इतर</option>
+          </select>
+          <select *ngIf="unifiedFinance.kind === 'Expense'" [(ngModel)]="unifiedFinance.category" name="cat" style="margin-top: 4px; font-size: 13px;">
+            <option value="Food & Prasadam">Food & Prasadam</option>
+            <option value="Transport & Fuel">Transport & Fuel</option>
+            <option value="Hotel & Ashram">Hotel & Ashram</option>
+            <option value="Medical & Care">Medical & Care</option>
+            <option value="Pooja & Rituals">Pooja & Rituals</option>
+            <option value="Volunteer Expense">Volunteer Expense</option>
+            <option value="General Ops">General Ops</option>
+          </select>
+        </div>
+
+        <div>
+          <label style="font-weight: 600; font-size: 12px;">Payment Mode (पेमेंट मोड)</label>
+          <select [(ngModel)]="unifiedFinance.mode" name="mode" style="margin-top: 4px; font-size: 13px;">
+            <option value="UPI">UPI / PhonePe / GPay</option>
+            <option value="Cash">Cash (नगद)</option>
+            <option value="Bank Transfer">Bank Transfer / NEFT</option>
+            <option value="Cheque">Cheque</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Description -->
+      <div>
+        <label style="font-weight: 600; font-size: 12px;">Remarks / Note (टीप)</label>
+        <input type="text" [(ngModel)]="unifiedFinance.description" name="desc" placeholder="Optional notes..." style="margin-top: 4px; font-size: 13px;" />
+      </div>
+
+      <!-- Actions -->
+      <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 10px; border-top: 1px solid var(--border-color); padding-top: 14px;">
+        <button type="button" class="btn btn-outline" (click)="showUnifiedFinanceModal = false">Cancel</button>
+        <button type="submit" class="btn btn-primary" style="padding: 10px 24px; font-weight: 700;" [disabled]="!unifiedFinance.party || !unifiedFinance.amount">
+          💾 Save Transaction
+        </button>
+      </div>
+
+    </form>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     GIVE VOLUNTEER ADVANCE MODAL (From Finance Tab)
+══════════════════════════════════════════════════════ -->
+<div *ngIf="showGiveAdvanceModal" style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(8px); z-index: 1000; display: flex; justify-content: center; align-items: center; padding: 20px;">
+  <div class="glass-panel" style="width: 100%; max-width: 500px; padding: 28px; background: var(--bg-secondary); border-top: 4px solid var(--primary); border-radius: 12px; animation: fadeIn 0.3s ease;">
+    
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+      <h2 style="font-size: 19px; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
+        <span>💸</span> Give Volunteer Advance / स्वयंसेवक ॲडव्हान्स
+      </h2>
+      <button class="btn btn-outline" style="padding: 6px 10px;" (click)="showGiveAdvanceModal = false">✕</button>
+    </div>
+
+    <form (submit)="saveVolunteerAdvance()" style="display: flex; flex-direction: column; gap: 16px;">
+      
+      <!-- Select Volunteer -->
+      <div>
+        <label style="font-weight: 700; font-size: 12px; margin-bottom: 6px; display: block;">Select Volunteer (स्वयंसेवक निवडा) *</label>
+        <select [(ngModel)]="advanceForm.volunteerId" name="advVolId" required style="font-size: 13px; padding: 10px;">
+          <option value="" disabled>-- Select Volunteer --</option>
+          <option *ngFor="let vol of filteredVolunteers" [value]="vol.id">
+            👤 {{ vol.name }} ({{ vol.assignedDepartment || 'General' }}) — Balance: ₹{{ getVolunteerBalance(vol.id) | number }}
+          </option>
+        </select>
+      </div>
+
+      <!-- Advance Amount & Date -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+        <div>
+          <label style="font-weight: 600; font-size: 12px;">Advance Amount (रक्कम ₹) *</label>
+          <input type="number" [(ngModel)]="advanceForm.amount" name="advAmount" min="1" placeholder="Enter amount" required style="margin-top: 4px; font-size: 13px;" />
+        </div>
+        <div>
+          <label style="font-weight: 600; font-size: 12px;">Date *</label>
+          <input type="date" [(ngModel)]="advanceForm.date" name="advDate" required style="margin-top: 4px; font-size: 13px;" />
+        </div>
+      </div>
+
+      <!-- Mode & Note -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+        <div>
+          <label style="font-weight: 600; font-size: 12px;">Payment Mode</label>
+          <select [(ngModel)]="advanceForm.mode" name="advMode" style="margin-top: 4px; font-size: 13px;">
+            <option value="Cash">Cash (नगद)</option>
+            <option value="UPI">UPI / PhonePe</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-weight: 600; font-size: 12px;">Remarks / Note</label>
+          <input type="text" [(ngModel)]="advanceForm.remarks" name="advRemarks" placeholder="Reason or note..." style="margin-top: 4px; font-size: 13px;" />
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 10px; border-top: 1px solid var(--border-color); padding-top: 14px;">
+        <button type="button" class="btn btn-outline" (click)="showGiveAdvanceModal = false">Cancel</button>
+        <button type="submit" class="btn btn-primary" style="padding: 10px 24px; font-weight: 700;" [disabled]="!advanceForm.volunteerId || !advanceForm.amount">
+          💾 Give Advance
+        </button>
+      </div>
+
+    </form>
+
+  </div>
+</div>
+
+<style>
+@keyframes fadeInModal { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+</style>

@@ -1,0 +1,522 @@
+<div class="animated-fade-in" style="padding: 24px;">
+
+  <!-- ── Header ── -->
+  <div style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+    <div>
+      <h1 style="font-size: 28px; font-weight: 700; margin-bottom: 4px; letter-spacing: -0.5px;">📦 Packages &amp; Itineraries</h1>
+
+    </div>
+    <button class="btn btn-primary" (click)="openCreateModal()">
+      + New Package
+    </button>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" style="display: flex; justify-content: center; align-items: center; height: 250px; flex-direction: column; gap: 12px;">
+    <div style="width: 32px; height: 32px; border: 3px solid var(--border-color); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite;"></div>
+    <p style="color: var(--text-secondary); font-size: 14px;">Loading packages...</p>
+  </div>
+
+  <!-- ── Main Split Layout ── -->
+  <div *ngIf="!loading" style="display: grid; grid-template-columns: 1fr 2.2fr; gap: 24px; align-items: start;">
+
+    <!-- ═══ LEFT: Package List ═══ -->
+    <div style="display: flex; flex-direction: column; gap: 14px;">
+
+      <!-- Empty state -->
+      <div *ngIf="packages.length === 0"
+           class="glass-panel"
+           style="padding: 32px; text-align: center; color: var(--text-muted);">
+        <div style="font-size: 40px; margin-bottom: 12px;">📦</div>
+        <p style="font-size: 14px; font-style: italic;">No packages yet. Click "New Package" to start.</p>
+      </div>
+
+      <!-- Package Cards -->
+      <div *ngFor="let pkg of packages"
+           (click)="selectPackage(pkg)"
+           [style.border-color]="selectedPackage?.id === pkg.id ? 'var(--primary)' : 'var(--border-color)'"
+           [style.box-shadow]="selectedPackage?.id === pkg.id ? '0 0 16px rgba(99,102,241,0.22)' : 'none'"
+           class="glass-panel"
+           style="padding: 16px 18px; cursor: pointer; position: relative; overflow: hidden; transition: box-shadow 0.2s;">
+
+        <!-- Selection bar -->
+        <div *ngIf="selectedPackage?.id === pkg.id"
+             style="position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--primary);"></div>
+
+        <!-- Status + Cost -->
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+          <span [class.badge-success]="pkg.status === 'Active'"
+                [class.badge-warning]="pkg.status === 'Upcoming'"
+                [class.badge-danger]="pkg.status === 'Completed'"
+                class="badge" style="font-size: 10px; padding: 2px 6px;">
+            {{ pkg.status }}
+          </span>
+          <span style="font-size: 14px; font-weight: 700; color: var(--accent-cyan);">₹{{ pkg.costPerPerson | number }}</span>
+        </div>
+
+        <!-- Name -->
+        <h3 style="font-size: 15px; font-weight: 700; line-height: 1.4; color: var(--text-primary); margin-bottom: 10px;">{{ pkg.name }}</h3>
+
+        <!-- Dates -->
+        <div style="display: flex; gap: 12px; font-size: 11px; color: var(--text-muted); margin-bottom: 10px;">
+          <span>📅 {{ pkg.startDate }}</span>
+          <span>→ {{ pkg.endDate }}</span>
+        </div>
+
+        <!-- Facilities chips (small preview) -->
+        <div *ngIf="getFacilitiesFor(pkg.id).length > 0"
+             style="display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px;">
+          <span *ngFor="let fKey of getFacilitiesFor(pkg.id).slice(0, 4)"
+                style="font-size: 11px; background: rgba(99,102,241,0.08); border: 1px solid rgba(99,102,241,0.18); border-radius: 20px; padding: 2px 8px; color: var(--primary);">
+            {{ getFacilityLabel(fKey)?.icon }} {{ getFacilityLabel(fKey)?.label }}
+          </span>
+          <span *ngIf="getFacilitiesFor(pkg.id).length > 4"
+                style="font-size: 11px; color: var(--text-muted);">
+            +{{ getFacilitiesFor(pkg.id).length - 4 }} more
+          </span>
+        </div>
+
+        <!-- Action Buttons -->
+        <div style="display: flex; gap: 6px; flex-wrap: wrap;" (click)="$event.stopPropagation()">
+          <button class="btn btn-outline"
+                  style="font-size: 11px; padding: 4px 10px; border-color: var(--primary); color: var(--primary);"
+                  (click)="openFacilitiesModal(pkg); $event.stopPropagation()">
+            🏷️ Facilities
+          </button>
+          <button class="btn btn-outline"
+                  style="font-size: 11px; padding: 4px 10px; border-color: var(--secondary); color: var(--secondary);"
+                  (click)="openEditModal(pkg, $event)">
+            ✏️ Edit
+          </button>
+          <button class="btn btn-outline"
+                  style="font-size: 11px; padding: 4px 10px; border-color: var(--danger); color: var(--danger);"
+                  (click)="openDeleteConfirm(pkg, $event)">
+            🗑️ Delete
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ═══ RIGHT: Package Details ═══ -->
+    <div *ngIf="selectedPackage" class="animated-fade-in" style="display: flex; flex-direction: column; gap: 20px;">
+
+      <!-- Overview Panel -->
+      <div class="glass-panel" style="padding: 24px; border-top: 3px solid var(--primary);">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
+          <h2 style="font-size: 22px; font-weight: 700; color: var(--text-primary);">{{ selectedPackage.name }}</h2>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn btn-outline"
+                    style="font-size: 12px; padding: 6px 12px; border-color: var(--primary); color: var(--primary);"
+                    (click)="openFacilitiesModal(selectedPackage)">
+              🏷️ Manage Facilities
+            </button>
+            <button class="btn btn-outline"
+                    style="font-size: 12px; padding: 6px 12px; border-color: var(--secondary); color: var(--secondary);"
+                    (click)="openEditModal(selectedPackage, $event)">
+              ✏️ Edit
+            </button>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px;">
+          <div style="background: rgba(99,102,241,0.06); border-radius: 8px; padding: 12px; border-left: 3px solid var(--primary);">
+            <p style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--primary); margin-bottom: 4px;">Status</p>
+            <p style="font-size: 14px; font-weight: 700;">{{ selectedPackage.status }}</p>
+          </div>
+          <div style="background: rgba(16,185,129,0.06); border-radius: 8px; padding: 12px; border-left: 3px solid var(--secondary);">
+            <p style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--secondary); margin-bottom: 4px;">Duration</p>
+            <p style="font-size: 13px; font-weight: 600;">{{ selectedPackage.startDate }} → {{ selectedPackage.endDate }}</p>
+          </div>
+          <div style="background: rgba(6,182,212,0.06); border-radius: 8px; padding: 12px; border-left: 3px solid var(--accent-cyan);">
+            <p style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--accent-cyan); margin-bottom: 4px;">Cost / Person</p>
+            <p style="font-size: 18px; font-weight: 800; color: var(--accent-cyan);">₹{{ selectedPackage.costPerPerson | number }}</p>
+          </div>
+        </div>
+
+        <!-- Facilities display in detail panel -->
+        <div *ngIf="getFacilitiesFor(selectedPackage.id).length > 0">
+          <p style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px; letter-spacing: 0.06em;">✨ Facilities Included</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+            <span *ngFor="let fKey of getFacilitiesFor(selectedPackage.id)"
+                  style="display: inline-flex; align-items: center; gap: 5px; font-size: 12px; background: rgba(99,102,241,0.08); border: 1px solid rgba(99,102,241,0.2); border-radius: 20px; padding: 4px 12px; color: var(--primary); font-weight: 600;">
+              {{ getFacilityLabel(fKey)?.icon }} {{ getFacilityLabel(fKey)?.label }}
+            </span>
+          </div>
+        </div>
+        <div *ngIf="getFacilitiesFor(selectedPackage.id).length === 0"
+             style="font-size: 12px; color: var(--text-muted); font-style: italic;">
+          No facilities added yet.
+          <button class="btn btn-outline" style="margin-left: 10px; font-size: 11px; padding: 3px 10px;" (click)="openFacilitiesModal(selectedPackage)">+ Add</button>
+        </div>
+      </div>
+
+      <!-- Route Map -->
+      <div class="glass-panel" style="padding: 24px;">
+
+        <!-- Header + Add Button -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+          <div>
+            <h3 style="font-size: 16px; font-weight: 700; color: var(--primary); margin: 0;">🗺️ Route &amp; Destinations</h3>
+            <p style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">{{ selectedPackageDestinations.length }} stop{{ selectedPackageDestinations.length !== 1 ? 's' : '' }} · Sequence order प्रमाणे</p>
+          </div>
+          <button class="btn btn-outline"
+                  style="font-size: 12px; padding: 6px 14px; border-color: var(--primary); color: var(--primary); display: flex; align-items: center; gap: 5px;"
+                  (click)="openAddDestModal()">
+            ➕ Destination Add करा
+          </button>
+        </div>
+
+        <!-- Empty state -->
+        <div *ngIf="selectedPackageDestinations.length === 0"
+             style="text-align: center; padding: 24px; color: var(--text-muted); font-size: 13px; font-style: italic; background: rgba(99,102,241,0.04); border-radius: 8px; border: 1px dashed var(--border-color);">
+          <div style="font-size: 28px; margin-bottom: 8px;">🗺️</div>
+          No destinations yet. Click <strong>"+ Destination Add करा"</strong> to start building the route.
+        </div>
+
+        <!-- Destination Timeline -->
+        <div *ngIf="selectedPackageDestinations.length > 0">
+          <!-- Visual route timeline -->
+          <div style="display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; padding: 10px 0 16px;">
+            <ng-container *ngFor="let dest of selectedPackageDestinations; let last = last">
+              <div style="display: flex; flex-direction: column; align-items: center;">
+                <div style="width: 36px; height: 36px; border-radius: 50%; background: rgba(99,102,241,0.15); border: 2px solid var(--primary); display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--primary); font-size: 14px;">
+                  {{ dest.seqOrder }}
+                </div>
+                <span style="font-size: 12px; font-weight: 700; margin-top: 6px; text-align: center; max-width: 90px; color: var(--text-primary);">{{ dest.destination }}</span>
+              </div>
+              <div *ngIf="!last" style="color: var(--text-muted); font-size: 22px; margin-bottom: 22px; flex-shrink: 0;">➔</div>
+            </ng-container>
+          </div>
+
+          <!-- Destination list with edit/delete -->
+          <div style="border-top: 1px solid var(--border-color); padding-top: 12px; display: flex; flex-direction: column; gap: 6px;">
+            <div *ngFor="let dest of selectedPackageDestinations"
+                 style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--bg-tertiary); border-radius: 8px; border: 1px solid var(--border-color);">
+              <!-- Seq badge -->
+              <span style="min-width: 26px; height: 26px; border-radius: 50%; background: rgba(99,102,241,0.12); border: 1.5px solid var(--primary); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: var(--primary); flex-shrink: 0;">
+                {{ dest.seqOrder }}
+              </span>
+              <!-- Destination name -->
+              <span style="flex: 1; font-size: 13px; font-weight: 700; color: var(--text-primary);">{{ dest.destination }}</span>
+              <!-- Edit -->
+              <button class="btn btn-outline"
+                      style="font-size: 11px; padding: 3px 9px; border-color: var(--secondary); color: var(--secondary);"
+                      (click)="openEditDestModal(dest)">
+                ✏️
+              </button>
+              <!-- Delete -->
+              <button class="btn btn-outline"
+                      style="font-size: 11px; padding: 3px 9px; border-color: var(--danger); color: var(--danger);"
+                      (click)="openDestDeleteConfirm(dest)">
+                🗑️
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Daily Itinerary -->
+      <div class="glass-panel" style="padding: 24px;">
+        <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 16px; color: var(--secondary);">🗓️ Day-by-Day Itinerary</h3>
+        <div *ngIf="selectedPackageItineraries.length === 0"
+             style="color: var(--text-muted); font-size: 13px; padding: 16px 0; font-style: italic;">
+          No itinerary created yet for this package.
+        </div>
+        <div *ngFor="let it of selectedPackageItineraries"
+             style="margin-bottom: 20px; border-left: 3px solid var(--secondary); padding-left: 16px;">
+          <h4 style="font-size: 15px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px;">
+            Day {{ it.day }}: {{ it.destination }}
+          </h4>
+          <div style="display: flex; flex-direction: column; gap: 6px;">
+            <div *ngFor="let sch of getSchedulesForItinerary(it.id)"
+                 style="display: flex; gap: 14px; align-items: center; padding: 8px 10px; background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 6px;">
+              <span style="width: 80px; font-size: 12px; font-weight: 700; color: var(--accent-cyan);">{{ sch.timeSlot }}</span>
+              <div style="flex: 1; font-size: 13px;">{{ sch.activity }}</div>
+              <span [class.badge-success]="sch.type === 'Darshan' || sch.type === 'Temple'"
+                    [class.badge-warning]="sch.type === 'Travel'"
+                    [class.badge-danger]="sch.type === 'Food'"
+                    [class.badge-info]="sch.type === 'Rest'"
+                    class="badge" style="font-size: 10px; padding: 2px 8px;">
+                {{ sch.type }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Right placeholder when no package selected -->
+    <div *ngIf="!selectedPackage && !loading"
+         class="glass-panel animated-fade-in"
+         style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px; text-align: center; color: var(--text-muted);">
+      <div style="font-size: 48px; margin-bottom: 16px;">📦</div>
+      <p style="font-size: 15px;">Select a package from the left to see details.</p>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     CREATE PACKAGE MODAL
+══════════════════════════════════════════════════════ -->
+<div *ngIf="showCreateModal"
+     style="position: fixed; inset: 0; background: rgba(15,23,42,0.5); backdrop-filter: blur(8px); z-index: 1000; display: flex; justify-content: center; align-items: center; padding: 20px;">
+  <div class="glass-panel" style="width: 100%; max-width: 520px; padding: 28px; background: var(--bg-secondary); border-top: 3px solid var(--primary); animation: fadeIn 0.25s ease;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border-color);">
+      <h2 style="font-size: 19px; font-weight: 700;">📦 New Tour Package</h2>
+      <button class="btn btn-outline" style="padding: 5px 9px;" (click)="showCreateModal = false">✕</button>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 14px;">
+      <div>
+        <label style="font-weight: 600; font-size: 13px;">Package Name <span style="color: var(--danger);">*</span></label>
+        <input type="text" [(ngModel)]="newPackage.name" placeholder="e.g. Kedarnath Yatra 2026"
+               style="margin-top: 6px;" />
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+        <div>
+          <label style="font-weight: 600; font-size: 13px;">Start Date</label>
+          <input type="date" [(ngModel)]="newPackage.startDate" style="margin-top: 6px;" />
+        </div>
+        <div>
+          <label style="font-weight: 600; font-size: 13px;">End Date</label>
+          <input type="date" [(ngModel)]="newPackage.endDate" style="margin-top: 6px;" />
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px;">
+        <div>
+          <label style="font-weight: 600; font-size: 13px;">Cost Per Person (₹)</label>
+          <input type="number" [(ngModel)]="newPackage.costPerPerson" min="0" style="margin-top: 6px;" />
+        </div>
+        <div>
+          <label style="font-weight: 600; font-size: 13px;">Status</label>
+          <select [(ngModel)]="newPackage.status" style="margin-top: 6px;">
+            <option value="Upcoming">Upcoming</option>
+            <option value="Active">Active</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </div>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--border-color);">
+        <button class="btn btn-outline" (click)="showCreateModal = false">Cancel</button>
+        <button class="btn btn-primary" [disabled]="!newPackage.name" (click)="createPackage()">✅ Create Package</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     EDIT PACKAGE MODAL
+══════════════════════════════════════════════════════ -->
+<div *ngIf="showEditModal"
+     style="position: fixed; inset: 0; background: rgba(15,23,42,0.5); backdrop-filter: blur(8px); z-index: 1000; display: flex; justify-content: center; align-items: center; padding: 20px;">
+  <div class="glass-panel" style="width: 100%; max-width: 520px; padding: 28px; background: var(--bg-secondary); border-top: 3px solid var(--secondary); animation: fadeIn 0.25s ease;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border-color);">
+      <h2 style="font-size: 19px; font-weight: 700;">✏️ Edit Package</h2>
+      <button class="btn btn-outline" style="padding: 5px 9px;" (click)="showEditModal = false">✕</button>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 14px;">
+      <div>
+        <label style="font-weight: 600; font-size: 13px;">Package Name <span style="color: var(--danger);">*</span></label>
+        <input type="text" [(ngModel)]="editPackage.name" style="margin-top: 6px;" />
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+        <div>
+          <label style="font-weight: 600; font-size: 13px;">Start Date</label>
+          <input type="date" [(ngModel)]="editPackage.startDate" style="margin-top: 6px;" />
+        </div>
+        <div>
+          <label style="font-weight: 600; font-size: 13px;">End Date</label>
+          <input type="date" [(ngModel)]="editPackage.endDate" style="margin-top: 6px;" />
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px;">
+        <div>
+          <label style="font-weight: 600; font-size: 13px;">Cost Per Person (₹)</label>
+          <input type="number" [(ngModel)]="editPackage.costPerPerson" min="0" style="margin-top: 6px;" />
+        </div>
+        <div>
+          <label style="font-weight: 600; font-size: 13px;">Status</label>
+          <select [(ngModel)]="editPackage.status" style="margin-top: 6px;">
+            <option value="Upcoming">Upcoming</option>
+            <option value="Active">Active</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </div>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--border-color);">
+        <button class="btn btn-outline" (click)="showEditModal = false">Cancel</button>
+        <button class="btn btn-primary" style="background: var(--secondary); border-color: var(--secondary);"
+                [disabled]="!editPackage.name" (click)="saveEditPackage()">💾 Save Changes</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     DELETE CONFIRM MODAL
+══════════════════════════════════════════════════════ -->
+<div *ngIf="showDeleteConfirm"
+     style="position: fixed; inset: 0; background: rgba(15,23,42,0.55); backdrop-filter: blur(8px); z-index: 1000; display: flex; justify-content: center; align-items: center; padding: 20px;">
+  <div class="glass-panel" style="width: 100%; max-width: 400px; padding: 28px; background: var(--bg-secondary); border-top: 3px solid var(--danger); animation: fadeIn 0.2s ease; text-align: center;">
+    <div style="font-size: 44px; margin-bottom: 12px;">🗑️</div>
+    <h2 style="font-size: 18px; font-weight: 700; margin-bottom: 8px; color: var(--danger);">Package Delete करायचा?</h2>
+    <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 6px;">
+      <strong style="color: var(--text-primary);">{{ packageToDelete?.name }}</strong> हा package permanently delete होईल.
+    </p>
+    <p style="font-size: 12px; color: var(--danger); margin-bottom: 24px; font-style: italic;">⚠️ हे action undo होणार नाही!</p>
+    <div style="display: flex; justify-content: center; gap: 12px;">
+      <button class="btn btn-outline" (click)="showDeleteConfirm = false; packageToDelete = null">Cancel</button>
+      <button class="btn btn-outline" style="border-color: var(--danger); color: var(--danger); font-weight: 700;"
+              (click)="confirmDelete()">🗑️ हो, Delete करा</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     FACILITIES MODAL
+══════════════════════════════════════════════════════ -->
+<div *ngIf="showFacilitiesModal"
+     style="position: fixed; inset: 0; background: rgba(15,23,42,0.5); backdrop-filter: blur(8px); z-index: 1000; display: flex; justify-content: center; align-items: center; padding: 20px;">
+  <div class="glass-panel" style="width: 100%; max-width: 600px; padding: 28px; background: var(--bg-secondary); border-top: 3px solid var(--accent-cyan); animation: fadeIn 0.25s ease;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--border-color);">
+      <div>
+        <h2 style="font-size: 19px; font-weight: 700;">🏷️ Package Facilities</h2>
+        <p style="font-size: 12px; color: var(--text-muted); margin-top: 3px;">Package मध्ये कोणत्या facilities आहेत ते select करा</p>
+      </div>
+      <button class="btn btn-outline" style="padding: 5px 9px;" (click)="showFacilitiesModal = false">✕</button>
+    </div>
+
+    <!-- Facility Grid -->
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0; max-height: 380px; overflow-y: auto; padding-right: 4px;">
+      <div *ngFor="let fac of facilityOptions"
+           (click)="toggleFacility(fac.key)"
+           style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 8px; cursor: pointer; border: 1.5px solid; transition: all 0.15s ease;"
+           [style.border-color]="hasFacility(fac.key) ? 'var(--primary)' : 'var(--border-color)'"
+           [style.background]="hasFacility(fac.key) ? 'rgba(99,102,241,0.1)' : 'var(--bg-tertiary)'">
+        <span style="font-size: 20px; flex-shrink: 0;">{{ fac.icon }}</span>
+        <div style="flex: 1; min-width: 0;">
+          <p style="font-size: 12px; font-weight: 700; line-height: 1.3;"
+             [style.color]="hasFacility(fac.key) ? 'var(--primary)' : 'var(--text-primary)'">
+            {{ fac.label }}
+          </p>
+        </div>
+        <!-- Checkmark -->
+        <span *ngIf="hasFacility(fac.key)"
+              style="font-size: 14px; color: var(--primary); font-weight: 800; flex-shrink: 0;">✓</span>
+      </div>
+    </div>
+
+    <!-- Selected count -->
+    <div style="background: rgba(99,102,241,0.06); border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; font-size: 13px; display: flex; align-items: center; gap: 8px;">
+      <span style="color: var(--primary); font-weight: 700;">{{ currentFacilities.length }}</span>
+      <span style="color: var(--text-muted);">facilities selected</span>
+      <span *ngIf="currentFacilities.length > 0" style="flex: 1; text-align: right; font-size: 11px; color: var(--text-muted);">
+        <span *ngFor="let fKey of currentFacilities; let last = last">
+          {{ getFacilityLabel(fKey)?.icon }}{{ last ? '' : ' ' }}
+        </span>
+      </span>
+    </div>
+
+    <div style="display: flex; justify-content: flex-end; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border-color);">
+      <button class="btn btn-outline" (click)="showFacilitiesModal = false">Cancel</button>
+      <button class="btn btn-primary" (click)="saveFacilities()">💾 Facilities Save करा</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     DESTINATION ADD / EDIT MODAL
+══════════════════════════════════════════════════════ -->
+<div *ngIf="showDestModal"
+     style="position: fixed; inset: 0; background: rgba(15,23,42,0.5); backdrop-filter: blur(8px); z-index: 1000; display: flex; justify-content: center; align-items: center; padding: 20px;">
+  <div class="glass-panel" style="width: 100%; max-width: 460px; padding: 28px; background: var(--bg-secondary); border-top: 3px solid var(--primary); animation: fadeIn 0.25s ease;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border-color);">
+      <div>
+        <h2 style="font-size: 18px; font-weight: 700;">{{ destModalMode === 'add' ? '➕ नवीन Destination' : '✏️ Destination Edit करा' }}</h2>
+        <p style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">{{ selectedPackage?.name }}</p>
+      </div>
+      <button class="btn btn-outline" style="padding: 5px 9px;" (click)="showDestModal = false">✕</button>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 14px;">
+      <!-- Destination Name -->
+      <div>
+        <label style="font-weight: 600; font-size: 13px;">Destination / ठिकाण <span style="color: var(--danger);">*</span></label>
+        <input type="text" [(ngModel)]="newDest.destination"
+               placeholder="e.g. Kedarnath, Badrinath, Haridwar"
+               style="margin-top: 6px; font-size: 15px; font-weight: 600;" />
+      </div>
+
+      <!-- Sequence Order -->
+      <div>
+        <label style="font-weight: 600; font-size: 13px;">Sequence Order (क्रम) <span style="color: var(--danger);">*</span></label>
+        <input type="number" [(ngModel)]="newDest.seqOrder" min="1"
+               placeholder="1, 2, 3..."
+               style="margin-top: 6px;" />
+        <p style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Route वर हा stop कितव्या क्रमांकावर येतो</p>
+      </div>
+
+      <!-- Current route preview -->
+      <div *ngIf="selectedPackageDestinations.length > 0"
+           style="background: rgba(99,102,241,0.06); border-radius: 8px; padding: 10px 14px;">
+        <p style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--primary); margin-bottom: 6px; letter-spacing: 0.05em;">Current Route Preview</p>
+        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px;">
+          <ng-container *ngFor="let d of selectedPackageDestinations; let last = last">
+            <span [style.color]="d.id === newDest.id ? 'var(--warning)' : 'var(--text-primary)'"
+                  [style.font-weight]="d.id === newDest.id ? '800' : '600'">
+              {{ d.seqOrder }}. {{ d.destination }}
+            </span>
+            <span *ngIf="!last" style="color: var(--text-muted);">→</span>
+          </ng-container>
+        </div>
+      </div>
+
+      <!-- Buttons -->
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--border-color);">
+        <button class="btn btn-outline" (click)="showDestModal = false">Cancel</button>
+        <button class="btn btn-primary"
+                [disabled]="!newDest.destination.trim() || destSaving"
+                (click)="saveDest()">
+          {{ destSaving ? '⏳ Saving...' : (destModalMode === 'add' ? '✅ Add Destination' : '💾 Save Changes') }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     DESTINATION DELETE CONFIRM
+══════════════════════════════════════════════════════ -->
+<div *ngIf="showDestDeleteConfirm"
+     style="position: fixed; inset: 0; background: rgba(15,23,42,0.55); backdrop-filter: blur(8px); z-index: 1000; display: flex; justify-content: center; align-items: center; padding: 20px;">
+  <div class="glass-panel" style="width: 100%; max-width: 380px; padding: 28px; background: var(--bg-secondary); border-top: 3px solid var(--danger); animation: fadeIn 0.2s ease; text-align: center;">
+    <div style="font-size: 40px; margin-bottom: 12px;">🗺️</div>
+    <h2 style="font-size: 17px; font-weight: 700; margin-bottom: 8px; color: var(--danger);">Destination Delete करायचं?</h2>
+    <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 6px;">
+      <strong style="color: var(--text-primary);">#{{ destToDelete?.seqOrder }} – {{ destToDelete?.destination }}</strong>
+    </p>
+    <p style="font-size: 11px; color: var(--danger); margin-bottom: 22px; font-style: italic;">⚠️ Route मधून हे stop कायमचे remove होईल!</p>
+    <div style="display: flex; justify-content: center; gap: 12px;">
+      <button class="btn btn-outline" (click)="showDestDeleteConfirm = false; destToDelete = null">Cancel</button>
+      <button class="btn btn-outline" style="border-color: var(--danger); color: var(--danger); font-weight: 700;"
+              (click)="confirmDeleteDest()">🗑️ Delete करा</button>
+    </div>
+  </div>
+</div>
+
+
+<style>
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes fadeIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } }
+</style>

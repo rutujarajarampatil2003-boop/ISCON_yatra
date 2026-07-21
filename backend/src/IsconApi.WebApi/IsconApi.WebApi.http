@@ -1,0 +1,6 @@
+@IsconApi.WebApi_HostAddress = http://localhost:5206
+
+GET {{IsconApi.WebApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
